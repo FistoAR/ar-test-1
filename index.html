@@ -1,0 +1,2380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Foodiar – Full MindAR Virtual Button Studio</title>
+  <link rel="icon" href="data:," />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1120;
+      --border: rgba(255,255,255,0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-hover: #fbbf24;
+      --success: #10b981;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    header {
+      height: 58px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      z-index: 30;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; }
+    .badge {
+      background: var(--accent); color: #0f172a; font-size: 10px; font-weight: 800;
+      padding: 2px 8px; border-radius: 999px; text-transform: uppercase;
+    }
+    .toolbar { display: flex; align-items: center; gap: 8px; }
+
+    .btn {
+      background: #334155; color: var(--text); border: 1px solid var(--border);
+      padding: 7px 13px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: 0.15s;
+    }
+    .btn:hover { background: #475569; }
+    .btn-primary { background: var(--accent); color: #0f172a; border-color: var(--accent); font-weight: 700; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-success { background: var(--success); color: #062b1f; border-color: var(--success); font-weight: 700; }
+    .btn-danger { background: rgba(239,68,68,0.15); color: #fca5a5; border-color: rgba(239,68,68,0.3); }
+
+    .mode-switch {
+      display: flex; background: var(--panel); padding: 3px; border-radius: 8px; border: 1px solid var(--border);
+    }
+    .mode-tab {
+      background: transparent; color: var(--muted); border: none; padding: 5px 12px;
+      border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .mode-tab.active { background: var(--accent); color: #0f172a; }
+
+    /* Workspace */
+    .workspace { flex: 1; display: flex; overflow: hidden; position: relative; }
+
+    /* Sidebars */
+    .sidebar {
+      width: 260px; background: var(--panel); border-right: 1px solid var(--border);
+      padding: 14px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto;
+    }
+    .inspector {
+      width: 260px; background: var(--panel); border-left: 1px solid var(--border);
+      padding: 14px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto;
+    }
+    .section-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--muted); margin-bottom: 8px;
+    }
+    .tpl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .tpl-btn {
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+      padding: 8px 6px; border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .tpl-btn:hover { border-color: var(--accent); }
+
+    .vbtn-list { display: flex; flex-direction: column; gap: 6px; }
+    .vbtn-item {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font-size: 12px; display: flex; justify-content: space-between; cursor: pointer;
+    }
+    .vbtn-item.active { border-color: var(--accent); background: rgba(245,158,11,0.14); }
+
+    /* Center Stage */
+    .stage { flex: 1; position: relative; background: #0b1120; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+
+    /* 2D Editor Stage */
+    #editor-view { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px; }
+    #catalogue-wrap { position: relative; display: inline-block; max-width: 100%; max-height: 100%; box-shadow: 0 20px 50px rgba(0,0,0,0.5); border-radius: 8px; overflow: hidden; }
+    #catalogue-img { display: block; max-width: 100%; max-height: 76vh; width: auto; height: auto; user-select: none; -webkit-user-drag: none; }
+    .hotspot-pin {
+      position: absolute; transform: translate(-50%, -50%);
+      background: rgba(245, 158, 11, 0.94); color: #0f172a;
+      border: 2px solid #fff; padding: 5px 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; cursor: grab; white-space: nowrap;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+      user-select: none; -webkit-user-select: none; touch-action: none;
+    }
+    .hotspot-pin.dragging { cursor: grabbing; z-index: 10; }
+    .hotspot-pin.active { background: var(--success); color: #062b1f; transform: translate(-50%, -50%) scale(1.1); }
+
+    /* 3D Preview Stage */
+    #preview-view { width: 100%; height: 100%; position: relative; display: none; }
+    #three-container { width: 100%; height: 100%; }
+    #floating-labels { position: absolute; inset: 0; pointer-events: none; }
+    .ar-vbtn-3d {
+      position: absolute; transform: translate(-50%, -50%); pointer-events: auto;
+      background: rgba(245,158,11,0.92); color: #0f172a; border: 2px solid #fff;
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 800;
+      cursor: grab; box-shadow: 0 4px 14px rgba(0,0,0,0.45); transition: 0.15s;
+      user-select: none; -webkit-user-select: none; touch-action: none; white-space: nowrap;
+    }
+    .ar-vbtn-3d.dragging { cursor: grabbing; transition: none; z-index: 10; }
+    .ar-vbtn-3d.active { background: var(--success); transform: translate(-50%, -50%) scale(1.1); }
+    .preview-pill {
+      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+      background: rgba(15,23,42,0.88); color: #fff; padding: 8px 16px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; border: 1px solid rgba(245,158,11,0.4);
+    }
+
+    /* Controls */
+    label.ctrl-label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 4px; }
+    input[type="text"], select {
+      width: 100%; background: var(--panel-2); border: 1px solid var(--border);
+      color: var(--text); padding: 7px 10px; border-radius: 6px; font-size: 12px; margin-bottom: 10px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); margin-bottom: 10px; }
+
+    /* Upload Gate */
+    #upload-overlay {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.94); backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: center; z-index: 50; padding: 20px;
+      overflow-y: auto;
+    }
+    .upload-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      max-width: 540px; width: 100%; padding: 28px; text-align: center;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+    }
+    .drop-zone {
+      display: block;
+      border: 2px dashed rgba(245,158,11,0.55); border-radius: 12px; padding: 26px 16px;
+      background: rgba(245,158,11,0.06); cursor: pointer; margin: 16px 0 12px;
+      transition: 0.15s;
+    }
+    .drop-zone:hover { background: rgba(245,158,11,0.12); border-color: var(--accent); }
+    .upload-actions {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px;
+    }
+    .upload-actions .btn {
+      justify-content: center; padding: 10px 12px; font-size: 13px;
+    }
+    .saved-tpl-row {
+      display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 8px;
+    }
+    .saved-tpl-chip {
+      display: inline-flex; align-items: center; background: var(--panel-2);
+      border: 1px solid rgba(245,158,11,0.35); border-radius: 8px; overflow: hidden;
+    }
+    .saved-tpl-chip button.load {
+      background: transparent; border: none; color: var(--text); padding: 6px 9px;
+      font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .saved-tpl-chip button.load:hover { background: rgba(245,158,11,0.14); }
+    .saved-tpl-chip button.del {
+      background: transparent; border: none; border-left: 1px solid var(--border);
+      color: var(--muted); padding: 6px 7px; font-size: 11px; cursor: pointer;
+    }
+    .saved-tpl-chip button.del:hover { color: #fca5a5; background: rgba(239,68,68,0.15); }
+    .file-input-hidden {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+
+    /* Export & Feature Modals */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.84); backdrop-filter: blur(5px);
+      display: none; align-items: center; justify-content: center; z-index: 60; padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      max-width: 460px; width: 100%; padding: 22px; display: flex; flex-direction: column; gap: 12px;
+      max-height: 92vh; overflow-y: auto;
+    }
+    .modal-wide {
+      max-width: 1040px; width: 100%; padding: 20px; gap: 14px;
+    }
+    #qr-box { background: #fff; padding: 12px; border-radius: 10px; margin: 0 auto; }
+
+    /* Menu Card Template Creator */
+    .creator-grid {
+      display: grid; grid-template-columns: minmax(320px, 430px) 1fr; gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .creator-grid { grid-template-columns: 1fr; }
+      .upload-actions { grid-template-columns: 1fr; }
+    }
+    .creator-controls {
+      display: flex; flex-direction: column; gap: 10px;
+      max-height: 64vh; overflow-y: auto; padding-right: 6px;
+    }
+    .creator-preview-pane {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    #tpl-preview-canvas {
+      max-width: 100%; max-height: 56vh; width: auto; height: auto;
+      border-radius: 8px; box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+      background: #0f172a;
+    }
+    .creator-row-2 {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .creator-controls input[type="text"],
+    .creator-controls select {
+      margin-bottom: 0;
+    }
+    .creator-controls input[type="color"] {
+      width: 100%; height: 32px; background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 6px; padding: 2px; cursor: pointer;
+    }
+    .theme-swatches {
+      display: flex; gap: 6px; flex-wrap: wrap;
+    }
+    .theme-swatch {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+      padding: 5px 9px; border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .theme-swatch.active, .theme-swatch:hover { border-color: var(--accent); }
+    .swatch-dot {
+      width: 12px; height: 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.35);
+    }
+    .tpl-items-wrap {
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .tpl-item-row {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .tpl-item-top {
+      display: grid; grid-template-columns: 1fr 78px 28px; gap: 6px; align-items: center;
+    }
+    .tpl-item-bottom {
+      display: grid; grid-template-columns: 1fr 118px; gap: 6px; align-items: center;
+    }
+    .tpl-item-del {
+      background: rgba(239,68,68,0.16); border: 1px solid rgba(239,68,68,0.3);
+      color: #fca5a5; border-radius: 6px; height: 30px; cursor: pointer; font-weight: 700;
+    }
+    .checkbox-row {
+      display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); cursor: pointer;
+    }
+    .checkbox-row input { accent-color: var(--accent); width: 15px; height: 15px; }
+
+    /* PDF Page Picker */
+    .pdf-pages-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 12px; max-height: 55vh; overflow-y: auto; padding: 4px 2px;
+    }
+    .pdf-page-card {
+      background: var(--panel-2); border: 2px solid var(--border); border-radius: 10px;
+      padding: 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center;
+      gap: 6px; transition: 0.15s;
+    }
+    .pdf-page-card:hover { border-color: rgba(245,158,11,0.65); }
+    .pdf-page-card.active { border-color: var(--accent); background: rgba(245,158,11,0.12); }
+    .pdf-page-card img { width: 100%; height: 150px; object-fit: contain; border-radius: 4px; background: #fff; }
+    .pdf-page-card span { font-size: 11px; font-weight: 700; color: var(--text); }
+
+    /* Toast */
+    #app-toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 80;
+      background: rgba(15,23,42,0.95); color: #f8fafc;
+      border: 1px solid rgba(245,158,11,0.55); border-radius: 10px;
+      padding: 10px 14px; font-size: 12px; font-weight: 600;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.45);
+      opacity: 0; pointer-events: none; transform: translateY(8px);
+      transition: opacity 0.2s, transform 0.2s;
+    }
+    #app-toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+
+  <!-- 1. UPLOAD CATALOGUE GATE -->
+  <div id="upload-overlay">
+    <div class="upload-card">
+      <div style="font-size:38px; margin-bottom:6px;">🍽️</div>
+      <h1 style="font-size:22px; margin-bottom:6px;">Foodiar MindAR Full App</h1>
+      <p style="font-size:13px; color:var(--muted); line-height:1.5;">
+        Upload your <strong>PDF / image</strong> catalogue or create a custom <strong>Menu Card Template</strong>, place clickable <strong>Virtual Buttons</strong> on dishes, preview <strong>3D AR models</strong>, and export MindAR + QR.
+      </p>
+      <label class="drop-zone" id="drop-zone" for="file-init">
+        <div style="font-weight:700; color:var(--accent); margin-bottom:4px;">Click or Drag &amp; Drop Catalogue (.PDF / .JPG / .PNG / .WEBP)</div>
+        <div style="font-size:11px; color:var(--muted);">Multi-page PDFs supported • High-contrast printed catalogue works best</div>
+      </label>
+      <div id="upload-status" style="display:none; font-size:12px; margin:-4px 0 12px; padding:8px 10px; border-radius:8px; line-height:1.4;"></div>
+      <input class="file-input-hidden" type="file" id="file-init" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.svg,.pdf,application/pdf" />
+      <input class="file-input-hidden" type="file" id="file-pdf" accept=".pdf,application/pdf" />
+
+      <div class="upload-actions">
+        <label class="btn" for="file-pdf">📄 Upload PDF Menu</label>
+        <button class="btn btn-primary" type="button" onclick="openTemplateCreator()">✨ Create Menu Card Template</button>
+      </div>
+
+      <div class="section-title">Or start with a quick template</div>
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn" type="button" onclick="loadTemplate('south-indian')">South Indian</button>
+        <button class="btn" type="button" onclick="loadTemplate('biryani')">Royal Biryani</button>
+        <button class="btn" type="button" onclick="loadTemplate('cafe')">Modern Cafe</button>
+      </div>
+
+      <div id="upload-saved-wrap" style="display:none; margin-top:16px; padding-top:12px; border-top:1px solid var(--border);">
+        <div class="section-title">My Saved Templates</div>
+        <div class="saved-tpl-row" id="upload-saved-templates"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header>
+    <div class="brand">
+      <span>Foodiar</span>
+      <span class="badge">Full MindAR App</span>
+    </div>
+
+    <div class="mode-switch">
+      <button class="mode-tab active" id="tab-edit" onclick="setMode('edit')">1. Place Buttons</button>
+      <button class="mode-tab" id="tab-preview" onclick="setMode('preview')">2. 3D Studio</button>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn" id="btn-pdf-page" type="button" style="display:none;" onclick="openPdfPagePicker()">📄 PDF Page</button>
+      <button class="btn" type="button" onclick="openTemplateCreator()">✨ Create Menu Card</button>
+      <label class="btn" for="file-bar">Upload PDF / Image</label>
+      <input class="file-input-hidden" type="file" id="file-bar" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.svg,.pdf,application/pdf" />
+      <button class="btn btn-primary" onclick="openExportModal()">3. Export MindAR &amp; QR</button>
+    </div>
+  </header>
+
+  <!-- WORKSPACE -->
+  <div class="workspace">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div>
+        <div class="section-title">Quick Templates</div>
+        <div class="tpl-grid">
+          <button class="tpl-btn" type="button" onclick="loadTemplate('south-indian')">South Indian</button>
+          <button class="tpl-btn" type="button" onclick="loadTemplate('biryani')">Royal Biryani</button>
+          <button class="tpl-btn" type="button" onclick="loadTemplate('cafe')">Modern Cafe</button>
+          <button class="tpl-btn" type="button" onclick="loadTemplate('street-food')">Street Food</button>
+        </div>
+        <button class="btn" type="button" style="width:100%; justify-content:center; margin-top:8px; border-color:rgba(245,158,11,0.45); color:var(--accent);" onclick="openTemplateCreator()">✨ Create Menu Card</button>
+      </div>
+
+      <div id="sidebar-saved-wrap" style="display:none;">
+        <div class="section-title">My Saved Templates</div>
+        <div class="vbtn-list" id="sidebar-saved-templates"></div>
+      </div>
+
+      <div>
+        <div class="section-title">Virtual Buttons (<span id="btn-count">0</span>)</div>
+        <button class="btn btn-primary" style="width:100%; justify-content:center; margin-bottom:10px;" onclick="addButtonAtCenter()">+ Add Virtual Button</button>
+        <div class="vbtn-list" id="vbtn-list"></div>
+      </div>
+    </aside>
+
+    <!-- Center Stage -->
+    <main class="stage">
+      <!-- 2D Catalogue Editor -->
+      <div id="editor-view">
+        <div id="catalogue-wrap">
+          <img id="catalogue-img" alt="Catalogue" />
+          <div id="pins-layer"></div>
+        </div>
+      </div>
+
+      <!-- 3D AR Preview -->
+      <div id="preview-view">
+        <div id="three-container"></div>
+        <div id="floating-labels"></div>
+        <div class="preview-pill" id="preview-status">Click any Virtual Button on the catalogue to view its 3D model above</div>
+      </div>
+    </main>
+
+    <!-- Right Inspector -->
+    <aside class="inspector">
+      <div class="section-title">Button &amp; 3D Inspector</div>
+      <div id="insp-empty" style="font-size:12px; color:var(--muted);">
+        Click on the catalogue image or press <strong>+ Add Virtual Button</strong>, then assign its 3D food model here.
+      </div>
+      <div id="insp-form" style="display:none;">
+        <label class="ctrl-label">Button Label</label>
+        <input type="text" id="inp-label" oninput="updateSelected()" />
+
+        <label class="ctrl-label">3D Food Model</label>
+        <select id="inp-model" onchange="updateSelected()">
+          <option value="dosa">Masala Dosa</option>
+          <option value="biryani">Biryani Handi</option>
+          <option value="coffee">Filter Coffee</option>
+          <option value="burger">Cheese Burger</option>
+          <option value="pizza">Margherita Pizza</option>
+          <option value="idli">Idli Sambar</option>
+        </select>
+
+        <label class="ctrl-label">3D Model Scale (<span id="val-scale">1.0</span>x)</label>
+        <input type="range" id="inp-scale" min="0.5" max="2.2" step="0.1" value="1.0" oninput="updateSelected()" />
+
+        <label class="ctrl-label">Button Position X (<span id="val-pos-x">50</span>%)</label>
+        <input type="range" id="inp-pos-x" min="4" max="96" step="1" value="50" oninput="updateSelectedPosition()" />
+
+        <label class="ctrl-label">Button Position Y (<span id="val-pos-y">50</span>%)</label>
+        <input type="range" id="inp-pos-y" min="4" max="96" step="1" value="50" oninput="updateSelectedPosition()" />
+
+        <div style="border-top:1px solid var(--border); margin:10px 0 12px; padding-top:10px;">
+          <div class="section-title" style="margin-bottom:8px;">3D Model Position</div>
+          <label class="ctrl-label">Model X (<span id="val-model-x">50</span>%)</label>
+          <input type="range" id="inp-model-x" min="0" max="100" step="1" value="50" oninput="updateSelectedModelPosition()" />
+
+          <label class="ctrl-label">Model Y (<span id="val-model-y">50</span>%)</label>
+          <input type="range" id="inp-model-y" min="0" max="100" step="1" value="50" oninput="updateSelectedModelPosition()" />
+
+          <label class="ctrl-label">Model Height Above Catalogue (<span id="val-model-h">0.00</span>)</label>
+          <input type="range" id="inp-model-h" min="0" max="1.2" step="0.05" value="0" oninput="updateSelectedModelPosition()" />
+
+          <button class="btn" style="width:100%; justify-content:center; margin-bottom:4px;" onclick="resetSelectedModelPosition()">Center Model on Button</button>
+        </div>
+
+        <button class="btn btn-danger" style="width:100%; justify-content:center;" onclick="deleteSelected()">Delete Button</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- MENU CARD TEMPLATE CREATOR MODAL -->
+  <div class="modal-bg" id="template-creator-modal">
+    <div class="modal modal-wide">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <div>
+          <h2 style="font-size:18px;">Create Menu Card Template</h2>
+          <div style="font-size:12px; color:var(--muted);">Design your printable menu card with auto-placed Virtual Buttons for MindAR.</div>
+        </div>
+        <button class="btn" type="button" onclick="closeTemplateCreator()">✕</button>
+      </div>
+
+      <div class="creator-grid">
+        <!-- Left Controls -->
+        <div class="creator-controls">
+          <div>
+            <label class="ctrl-label">Start from Preset</label>
+            <div class="theme-swatches">
+              <button class="theme-swatch" type="button" onclick="applyCreatorPreset('south-indian')">South Indian</button>
+              <button class="theme-swatch" type="button" onclick="applyCreatorPreset('biryani')">Royal Biryani</button>
+              <button class="theme-swatch" type="button" onclick="applyCreatorPreset('cafe')">Modern Cafe</button>
+              <button class="theme-swatch" type="button" onclick="applyCreatorPreset('street-food')">Street Food</button>
+              <button class="theme-swatch" type="button" onclick="applyCreatorPreset('desserts')">Desserts</button>
+            </div>
+          </div>
+
+          <div class="creator-row-2">
+            <div>
+              <label class="ctrl-label">Restaurant / Menu Title</label>
+              <input type="text" id="tpl-title" maxlength="40" oninput="updateCreatorPreview()" />
+            </div>
+            <div>
+              <label class="ctrl-label">Orientation</label>
+              <select id="tpl-orientation" onchange="updateCreatorPreview()">
+                <option value="landscape">Landscape (1024×720)</option>
+                <option value="portrait">Portrait (720×1024)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="ctrl-label">Subtitle / Tagline</label>
+            <input type="text" id="tpl-subtitle" maxlength="70" placeholder="Authentic flavors • Tap dishes in AR" oninput="updateCreatorPreview()" />
+          </div>
+
+          <div>
+            <label class="ctrl-label">Color Theme</label>
+            <div class="theme-swatches" id="tpl-theme-swatches"></div>
+          </div>
+
+          <div class="creator-row-2">
+            <div>
+              <label class="ctrl-label">Background Color</label>
+              <input type="color" id="tpl-bg-color" oninput="onCustomColorChange()" />
+            </div>
+            <div>
+              <label class="ctrl-label">Accent Color</label>
+              <input type="color" id="tpl-accent-color" oninput="onCustomColorChange()" />
+            </div>
+          </div>
+
+          <div class="creator-row-2">
+            <div>
+              <label class="ctrl-label">Border Style</label>
+              <select id="tpl-border" onchange="updateCreatorPreview()">
+                <option value="double">Double Frame</option>
+                <option value="corner">Minimal Corners</option>
+                <option value="solid">Bold Solid</option>
+                <option value="none">Clean (No Border)</option>
+              </select>
+            </div>
+            <div>
+              <label class="ctrl-label">Footer Note</label>
+              <input type="text" id="tpl-footer" maxlength="65" oninput="updateCreatorPreview()" />
+            </div>
+          </div>
+
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <label class="ctrl-label" style="margin:0;">Menu Items (<span id="tpl-item-count">0</span>)</label>
+              <button class="btn" type="button" style="padding:4px 10px; font-size:11px;" onclick="addCreatorItem()">+ Add Dish</button>
+            </div>
+            <div class="tpl-items-wrap" id="tpl-items-list"></div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:6px; padding-top:4px; border-top:1px solid var(--border);">
+            <label class="checkbox-row">
+              <input type="checkbox" id="tpl-ar-badges" checked onchange="updateCreatorPreview()" />
+              Show subtle "3D AR" tap badge next to each dish
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="tpl-auto-btns" checked />
+              Auto-place Virtual Buttons on every dish row
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="tpl-save-local" checked />
+              Save template in browser ("My Saved Templates")
+            </label>
+          </div>
+        </div>
+
+        <!-- Right Live Preview -->
+        <div class="creator-preview-pane">
+          <canvas id="tpl-preview-canvas" width="1024" height="720"></canvas>
+          <div style="font-size:11px; color:var(--muted); text-align:center;" id="tpl-preview-meta">
+            Landscape 1024×720 • Live Preview
+          </div>
+          <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; width:100%; margin-top:4px;">
+            <button class="btn" type="button" onclick="downloadCreatorPng()">⬇ Download Menu PNG</button>
+            <button class="btn" type="button" onclick="saveCurrentCreatorTemplate()">💾 Save Template</button>
+            <button class="btn btn-primary" type="button" onclick="applyCreatorToStudio()">Use Template in Studio →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PDF PAGE PICKER MODAL -->
+  <div class="modal-bg" id="pdf-page-modal">
+    <div class="modal" style="max-width:680px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <h2 style="font-size:17px;">Select PDF Page</h2>
+          <div id="pdf-modal-sub" style="font-size:12px; color:var(--muted);">Choose which page of your PDF to use as the catalogue.</div>
+        </div>
+        <button class="btn" type="button" onclick="closePdfPagePicker()">✕</button>
+      </div>
+      <div class="pdf-pages-grid" id="pdf-pages-grid"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; border-top:1px solid var(--border); padding-top:10px;">
+        <div style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted);">
+          <span>Page #</span>
+          <input type="number" id="pdf-page-num-input" min="1" value="1" style="width:74px; background:var(--panel-2); border:1px solid var(--border); color:var(--text); padding:6px 8px; border-radius:6px; font-size:12px;" />
+          <span id="pdf-total-pages">/ 1</span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" type="button" onclick="closePdfPagePicker()">Cancel</button>
+          <button class="btn btn-primary" type="button" onclick="confirmPdfPageSelection()">Use Selected Page</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="app-toast"></div>
+
+  <!-- EXPORT MODAL -->
+  <div class="modal-bg" id="export-modal">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 style="font-size:17px;">Export Mobile MindAR &amp; QR</h2>
+        <button class="btn" onclick="document.getElementById('export-modal').classList.remove('open')">✕</button>
+      </div>
+      <p style="font-size:12px; color:var(--muted); line-height:1.5;">
+        1. Download your custom <strong>index.html</strong> below (camera scans catalogue → shows <strong>only virtual buttons</strong> → tap a button to show its <strong>3D model</strong>).<br/>
+        2. Upload <strong>index.html</strong> + <strong>targets.mind</strong> together to <strong>Netlify Drop</strong> (or any HTTPS host).<br/>
+        3. Paste that live <strong>https://</strong> link below so mobile phones open the AR camera when scanning the QR:
+      </p>
+      <input type="text" id="qr-url-input" placeholder="https://your-app.netlify.app" oninput="renderQR(this.value)" />
+      <div id="qr-warning" style="display:none; font-size:11px; color:#fde68a; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.35); padding:8px 10px; border-radius:8px; line-height:1.4;"></div>
+      <div id="qr-box"></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn" onclick="document.getElementById('export-modal').classList.remove('open')">Close</button>
+        <button class="btn btn-success" onclick="downloadMindAR()">Download MindAR index.html</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- STATE ----------
+    let catalogueDataUrl = '';
+    let catalogueAspect = 1.42;
+    let buttons = [];
+    let selectedId = null;
+    let nextId = 1;
+    let currentMode = 'edit';
+    let activePreviewBtnId = null;
+
+    const catalogueImg = document.getElementById('catalogue-img');
+    const pinsLayer = document.getElementById('pins-layer');
+    const vbtnList = document.getElementById('vbtn-list');
+
+    // ---------- UTILITIES ----------
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const el = document.getElementById('app-toast');
+      if (!el) return;
+      el.textContent = message;
+      el.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+    }
+
+    function slugify(str) {
+      return String(str || 'menu-card')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'menu-card';
+    }
+
+    // ---------- MENU CARD THEMES, PRESETS & STORAGE ----------
+    const SAVED_TEMPLATES_KEY = 'foodiar_custom_templates_v1';
+
+    const MODEL_OPTIONS = [
+      { value: 'dosa', label: 'Masala Dosa' },
+      { value: 'biryani', label: 'Biryani Handi' },
+      { value: 'coffee', label: 'Filter Coffee' },
+      { value: 'burger', label: 'Cheese Burger' },
+      { value: 'pizza', label: 'Margherita Pizza' },
+      { value: 'idli', label: 'Idli Sambar' }
+    ];
+
+    const CARD_THEMES = {
+      'cream-gold': { name: 'Cream & Gold', bg: '#fffbeb', accent: '#b45309', text: '#1e293b', sub: '#78350f', card: '#fef3c7', dark: false },
+      'royal-indigo': { name: 'Royal Indigo', bg: '#1e1b4b', accent: '#f59e0b', text: '#f8fafc', sub: '#cbd5e1', card: '#2e296e', dark: true },
+      'modern-light': { name: 'Modern Light', bg: '#f8fafc', accent: '#0f172a', text: '#0f172a', sub: '#475569', card: '#e2e8f0', dark: false },
+      'emerald-leaf': { name: 'Emerald Leaf', bg: '#062c22', accent: '#34d399', text: '#ecfdf5', sub: '#a7f3d0', card: '#0b3d30', dark: true },
+      'spicy-crimson': { name: 'Spicy Crimson', bg: '#3b0a10', accent: '#fb923c', text: '#fff7ed', sub: '#fed7aa', card: '#54121b', dark: true }
+    };
+
+    const TEMPLATE_PRESETS = {
+      'south-indian': {
+        title: 'SOUTH INDIAN MENU',
+        subtitle: 'Crispy Dosas • Steaming Idlis • Fresh Filter Coffee',
+        orientation: 'landscape',
+        themeId: 'cream-gold',
+        bg: '#fffbeb',
+        accent: '#b45309',
+        border: 'double',
+        footer: 'Scan this menu card with your camera to explore 3D dishes',
+        showArBadges: true,
+        items: [
+          { name: 'Masala Dosa', price: '₹90', desc: 'Crispy crepe with spiced potato filling', model: 'dosa' },
+          { name: 'Idli Sambar', price: '₹60', desc: 'Steamed rice cakes with hot sambar & chutney', model: 'idli' },
+          { name: 'Filter Coffee', price: '₹40', desc: 'Traditional brass tumbler degree coffee', model: 'coffee' }
+        ]
+      },
+      'biryani': {
+        title: 'ROYAL BIRYANI',
+        subtitle: 'Slow-Cooked Dum Handi • Signature House Specials',
+        orientation: 'landscape',
+        themeId: 'royal-indigo',
+        bg: '#1e1b4b',
+        accent: '#f59e0b',
+        border: 'double',
+        footer: 'Tap any dish in AR mode to view it in 3D above the card',
+        showArBadges: true,
+        items: [
+          { name: 'Biryani Handi', price: '₹240', desc: 'Aromatic basmati rice sealed in clay pot', model: 'biryani' },
+          { name: 'Masala Dosa', price: '₹120', desc: 'Ghee roasted dosa with chef masala', model: 'dosa' },
+          { name: 'Filter Coffee', price: '₹50', desc: 'Rich roasted South Indian filter brew', model: 'coffee' }
+        ]
+      },
+      'cafe': {
+        title: 'MODERN CAFE',
+        subtitle: 'Wood-Fired Classics • Artisanal Burgers & Brews',
+        orientation: 'landscape',
+        themeId: 'modern-light',
+        bg: '#f8fafc',
+        accent: '#0f172a',
+        border: 'corner',
+        footer: 'Point your phone camera at this menu for interactive 3D previews',
+        showArBadges: true,
+        items: [
+          { name: 'Cheese Burger', price: '₹180', desc: 'Grilled patty with melted cheddar & house sauce', model: 'burger' },
+          { name: 'Margherita Pizza', price: '₹260', desc: 'Fresh mozzarella, basil & tomato glaze', model: 'pizza' },
+          { name: 'Filter Coffee', price: '₹120', desc: 'Single-origin slow-dripped dark roast', model: 'coffee' }
+        ]
+      },
+      'street-food': {
+        title: 'FOOD STREET EXPRESS',
+        subtitle: 'Hot • Fresh • Ready in Minutes',
+        orientation: 'landscape',
+        themeId: 'spicy-crimson',
+        bg: '#3b0a10',
+        accent: '#fb923c',
+        border: 'solid',
+        footer: 'Scan for live 3D dish previews & portion size',
+        showArBadges: true,
+        items: [
+          { name: 'Cheese Burger', price: '₹140', desc: 'Crispy golden burger with spicy mayo', model: 'burger' },
+          { name: 'Margherita Pizza', price: '₹220', desc: 'Stone-baked cheesy personal pizza', model: 'pizza' },
+          { name: 'Biryani Handi', price: '₹190', desc: 'Fiery Hyderabadi express handi', model: 'biryani' },
+          { name: 'Masala Dosa', price: '₹80', desc: 'Butter-toasted street style dosa', model: 'dosa' }
+        ]
+      },
+      'desserts': {
+        title: 'CAFE & MORNING BITES',
+        subtitle: 'All-Day Breakfast • Fresh Brews',
+        orientation: 'portrait',
+        themeId: 'emerald-leaf',
+        bg: '#062c22',
+        accent: '#34d399',
+        border: 'corner',
+        footer: 'Interactive AR Menu • Powered by Foodiar',
+        showArBadges: true,
+        items: [
+          { name: 'Idli Sambar', price: '₹70', desc: 'Soft morning idlis with fresh chutney', model: 'idli' },
+          { name: 'Masala Dosa', price: '₹100', desc: 'Golden crisp ghee roast dosa', model: 'dosa' },
+          { name: 'Filter Coffee', price: '₹55', desc: 'Frothy hot tumbler coffee', model: 'coffee' },
+          { name: 'Cheese Burger', price: '₹175', desc: 'Toasted brioche bun & cheddar', model: 'burger' }
+        ]
+      }
+    };
+
+    function isHexDark(hex) {
+      const clean = String(hex || '#1e293b').replace('#', '');
+      if (clean.length !== 6) return true;
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      return (0.299 * r + 0.587 * g + 0.114 * b) < 135;
+    }
+
+    function fitText(ctx, text, maxWidth) {
+      const raw = String(text || '');
+      if (!raw || ctx.measureText(raw).width <= maxWidth) return raw;
+      let s = raw;
+      while (s.length > 1 && ctx.measureText(s + '…').width > maxWidth) {
+        s = s.slice(0, -1);
+      }
+      return s + '…';
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    function renderMenuCardToCanvas(canvas, cfg) {
+      const isPortrait = cfg.orientation === 'portrait';
+      const W = isPortrait ? 720 : 1024;
+      const H = isPortrait ? 1024 : 720;
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      const bg = cfg.bg || '#fffbeb';
+      const accent = cfg.accent || '#b45309';
+      const dark = isHexDark(bg);
+      const textCol = dark ? '#f8fafc' : '#1e293b';
+      const subCol = dark ? 'rgba(248,250,252,0.74)' : 'rgba(30,41,59,0.68)';
+      const rowBg = dark ? 'rgba(255,255,255,0.065)' : 'rgba(15,23,42,0.045)';
+      const rowBorder = dark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.11)';
+
+      // Background + subtle vignette for high-contrast tracking features
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+      const grad = ctx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.1, W / 2, H / 2, Math.max(W, H) * 0.72);
+      grad.addColorStop(0, dark ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.45)');
+      grad.addColorStop(1, dark ? 'rgba(0,0,0,0.28)' : 'rgba(0,0,0,0.07)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Decorative border
+      const bStyle = cfg.border || 'double';
+      ctx.strokeStyle = accent;
+      if (bStyle === 'double') {
+        ctx.lineWidth = 10;
+        ctx.strokeRect(24, 24, W - 48, H - 48);
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(40, 40, W - 80, H - 80);
+      } else if (bStyle === 'solid') {
+        ctx.lineWidth = 14;
+        ctx.strokeRect(22, 22, W - 44, H - 44);
+      } else if (bStyle === 'corner') {
+        const len = 68;
+        const pad = 28;
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'square';
+        const corners = [
+          [[pad, pad + len], [pad, pad], [pad + len, pad]],
+          [[W - pad - len, pad], [W - pad, pad], [W - pad, pad + len]],
+          [[pad, H - pad - len], [pad, H - pad], [pad + len, H - pad]],
+          [[W - pad - len, H - pad], [W - pad, H - pad], [W - pad, H - pad - len]]
+        ];
+        corners.forEach(pts => {
+          ctx.beginPath();
+          ctx.moveTo(pts[0][0], pts[0][1]);
+          ctx.lineTo(pts[1][0], pts[1][1]);
+          ctx.lineTo(pts[2][0], pts[2][1]);
+          ctx.stroke();
+        });
+      }
+
+      // Header
+      const title = (cfg.title || 'MENU CARD').toUpperCase();
+      const subtitle = (cfg.subtitle || '').trim();
+      const titleY = isPortrait ? 118 : 112;
+      ctx.fillStyle = accent;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `900 ${isPortrait ? 46 : 50}px system-ui, -apple-system, sans-serif`;
+      ctx.fillText(fitText(ctx, title, W - 150), W / 2, titleY);
+
+      let headerBottom = titleY + 38;
+      if (subtitle) {
+        ctx.fillStyle = subCol;
+        ctx.font = `600 ${isPortrait ? 19 : 21}px system-ui, -apple-system, sans-serif`;
+        ctx.fillText(fitText(ctx, subtitle, W - 150), W / 2, titleY + 46);
+        headerBottom = titleY + 74;
+      }
+
+      // Divider rule
+      ctx.strokeStyle = accent;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(96, headerBottom);
+      ctx.lineTo(W - 96, headerBottom);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // Menu Items layout
+      const items = (cfg.items && cfg.items.length) ? cfg.items : [{ name: 'Signature Dish', price: '₹150', desc: '', model: 'dosa' }];
+      const footerH = 74;
+      const bodyTop = headerBottom + 24;
+      const bodyBottom = H - footerH;
+      const bodyH = Math.max(160, bodyBottom - bodyTop);
+      const padX = isPortrait ? 64 : 76;
+      const useTwoCols = !isPortrait && items.length > 5;
+      const cols = useTwoCols ? 2 : 1;
+      const colGap = 24;
+      const rowsPerCol = Math.ceil(items.length / cols);
+      const rowGap = rowsPerCol > 5 ? 10 : 16;
+      const maxRowH = isPortrait ? 112 : 108;
+      const rowH = Math.max(54, Math.min(maxRowH, (bodyH - rowGap * (rowsPerCol - 1)) / rowsPerCol));
+      const totalGridH = rowsPerCol * rowH + (rowsPerCol - 1) * rowGap;
+      const startY = bodyTop + (bodyH - totalGridH) / 2;
+      const colW = (W - padX * 2 - colGap * (cols - 1)) / cols;
+      const showBadges = cfg.showArBadges !== false;
+
+      const placedButtons = [];
+
+      items.forEach((item, idx) => {
+        const col = useTwoCols ? Math.floor(idx / rowsPerCol) : 0;
+        const row = useTwoCols ? (idx % rowsPerCol) : idx;
+        const rx = padX + col * (colW + colGap);
+        const ry = startY + row * (rowH + rowGap);
+
+        // Row card
+        drawRoundedRect(ctx, rx, ry, colW, rowH, 14);
+        ctx.fillStyle = rowBg;
+        ctx.fill();
+        ctx.strokeStyle = rowBorder;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Left accent strip
+        drawRoundedRect(ctx, rx + 8, ry + 12, 5, rowH - 24, 3);
+        ctx.fillStyle = accent;
+        ctx.fill();
+
+        const hasDesc = Boolean((item.desc || '').trim()) && rowH >= 66;
+        const nameFont = useTwoCols ? (rowH < 70 ? 21 : 23) : (rowH < 74 ? 26 : 31);
+        const priceFont = useTwoCols ? (rowH < 70 ? 20 : 22) : (rowH < 74 ? 24 : 29);
+        const badgeW = showBadges ? (useTwoCols ? 74 : 92) : 0;
+        const rightPad = showBadges ? badgeW + 28 : 24;
+
+        // Price
+        const priceStr = String(item.price || '').trim();
+        ctx.fillStyle = accent;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.font = `800 ${priceFont}px system-ui, -apple-system, sans-serif`;
+        const priceX = rx + colW - rightPad;
+        const nameY = hasDesc ? (ry + rowH * 0.37) : (ry + rowH * 0.5);
+        ctx.fillText(priceStr, priceX, nameY);
+        const priceWidth = priceStr ? ctx.measureText(priceStr).width + 18 : 12;
+
+        // Dish Name
+        const maxNameW = Math.max(80, colW - 34 - rightPad - priceWidth);
+        ctx.fillStyle = textCol;
+        ctx.textAlign = 'left';
+        ctx.font = `800 ${nameFont}px system-ui, -apple-system, sans-serif`;
+        ctx.fillText(fitText(ctx, item.name || `Dish ${idx + 1}`, maxNameW), rx + 26, nameY);
+
+        // Optional Description
+        if (hasDesc) {
+          ctx.fillStyle = subCol;
+          ctx.font = `500 ${useTwoCols ? 13 : 16}px system-ui, -apple-system, sans-serif`;
+          ctx.fillText(fitText(ctx, item.desc, colW - 44 - (showBadges ? badgeW + 18 : 0)), rx + 26, ry + rowH * 0.70);
+        }
+
+        // Optional subtle 3D AR badge on the right
+        let btnX = (rx + colW - 95) / W;
+        const btnY = (ry + rowH / 2) / H;
+        if (showBadges) {
+          const bw = useTwoCols ? 68 : 84;
+          const bh = Math.min(34, rowH - 22);
+          const bx = rx + colW - bw - 14;
+          const by = ry + (rowH - bh) / 2;
+          drawRoundedRect(ctx, bx, by, bw, bh, bh / 2);
+          ctx.fillStyle = accent;
+          ctx.globalAlpha = 0.22;
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+
+          ctx.fillStyle = accent;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = `800 ${useTwoCols ? 11 : 12}px system-ui, -apple-system, sans-serif`;
+          ctx.fillText('3D AR', bx + bw / 2, by + bh / 2);
+          btnX = (bx + bw / 2) / W;
+        }
+
+        placedButtons.push({
+          label: (item.name || `Dish ${idx + 1}`).trim(),
+          model: MODEL_OPTIONS.some(m => m.value === item.model) ? item.model : 'dosa',
+          x: Math.min(0.95, Math.max(0.05, btnX)),
+          y: Math.min(0.95, Math.max(0.05, btnY)),
+          scale: 1.0
+        });
+      });
+
+      // Footer
+      if ((cfg.footer || '').trim()) {
+        ctx.fillStyle = subCol;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `600 ${isPortrait ? 15 : 16}px system-ui, -apple-system, sans-serif`;
+        ctx.fillText(fitText(ctx, cfg.footer, W - 120), W / 2, H - 52);
+      }
+
+      return {
+        dataUrl: canvas.toDataURL('image/png'),
+        aspect: W / H,
+        buttons: placedButtons
+      };
+    }
+
+    function getSavedTemplates() {
+      try {
+        const raw = localStorage.getItem(SAVED_TEMPLATES_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function persistSavedTemplates(list) {
+      try {
+        localStorage.setItem(SAVED_TEMPLATES_KEY, JSON.stringify(list));
+      } catch (_) {
+        showToast('Browser storage is full — template loaded without saving.');
+      }
+    }
+
+    function renderSavedTemplatesUI() {
+      const list = getSavedTemplates();
+      const uploadWrap = document.getElementById('upload-saved-wrap');
+      const uploadEl = document.getElementById('upload-saved-templates');
+      const sideWrap = document.getElementById('sidebar-saved-wrap');
+      const sideEl = document.getElementById('sidebar-saved-templates');
+
+      if (!list.length) {
+        if (uploadWrap) uploadWrap.style.display = 'none';
+        if (sideWrap) sideWrap.style.display = 'none';
+        return;
+      }
+
+      if (uploadWrap && uploadEl) {
+        uploadWrap.style.display = 'block';
+        uploadEl.innerHTML = list.map((tpl, idx) => `
+          <span class="saved-tpl-chip">
+            <button class="load" type="button" onclick="loadSavedTemplate(${idx})">${escapeHtml(tpl.title || 'Custom Menu')}</button>
+            <button class="del" type="button" title="Delete template" onclick="deleteSavedTemplate(${idx})">✕</button>
+          </span>
+        `).join('');
+      }
+
+      if (sideWrap && sideEl) {
+        sideWrap.style.display = 'block';
+        sideEl.innerHTML = list.map((tpl, idx) => `
+          <div class="vbtn-item" style="align-items:center; gap:6px;" onclick="loadSavedTemplate(${idx})">
+            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(tpl.title || 'Custom Menu')}</span>
+            <button type="button" title="Delete" style="background:none; border:none; color:#fca5a5; cursor:pointer; font-size:11px; padding:0 2px;" onclick="event.stopPropagation(); deleteSavedTemplate(${idx})">✕</button>
+          </div>
+        `).join('');
+      }
+    }
+
+    function applyMenuConfigToStudio(cfg, autoPlaceButtons = true) {
+      const c = document.createElement('canvas');
+      const res = renderMenuCardToCanvas(c, cfg);
+      if (autoPlaceButtons) {
+        buttons = res.buttons.map(b => ({ id: nextId++, ...b }));
+        selectedId = buttons.length ? buttons[0].id : null;
+        activePreviewBtnId = selectedId;
+      }
+      loadedPdfDoc = null;
+      const pdfBtn = document.getElementById('btn-pdf-page');
+      if (pdfBtn) pdfBtn.style.display = 'none';
+      setCatalogueImage(res.dataUrl, false, false);
+      setMode('edit');
+    }
+
+    function loadTemplate(type) {
+      const preset = TEMPLATE_PRESETS[type] || TEMPLATE_PRESETS['south-indian'];
+      const cfg = JSON.parse(JSON.stringify(preset));
+      applyMenuConfigToStudio(cfg, true);
+      showToast(`Loaded "${cfg.title}" template with ${buttons.length} Virtual Buttons.`);
+    }
+
+    function loadSavedTemplate(idx) {
+      const list = getSavedTemplates();
+      const tpl = list[idx];
+      if (!tpl) return;
+      applyMenuConfigToStudio(tpl, true);
+      showToast(`Loaded saved template "${tpl.title}".`);
+    }
+
+    function deleteSavedTemplate(idx) {
+      const list = getSavedTemplates();
+      const removed = list.splice(idx, 1)[0];
+      persistSavedTemplates(list);
+      renderSavedTemplatesUI();
+      if (removed) showToast(`Deleted "${removed.title}".`);
+    }
+
+    // ---------- TEMPLATE CREATOR MODAL ----------
+    let creatorState = JSON.parse(JSON.stringify(TEMPLATE_PRESETS['south-indian']));
+
+    function renderThemeSwatches() {
+      const wrap = document.getElementById('tpl-theme-swatches');
+      if (!wrap) return;
+      wrap.innerHTML = Object.entries(CARD_THEMES).map(([id, t]) => `
+        <button class="theme-swatch ${creatorState.themeId === id ? 'active' : ''}" type="button" onclick="selectCreatorTheme('${id}')">
+          <span class="swatch-dot" style="background:linear-gradient(135deg, ${t.bg} 50%, ${t.accent} 50%);"></span>
+          <span>${escapeHtml(t.name)}</span>
+        </button>
+      `).join('');
+    }
+
+    function selectCreatorTheme(themeId) {
+      const t = CARD_THEMES[themeId];
+      if (!t) return;
+      creatorState.themeId = themeId;
+      creatorState.bg = t.bg;
+      creatorState.accent = t.accent;
+      document.getElementById('tpl-bg-color').value = t.bg;
+      document.getElementById('tpl-accent-color').value = t.accent;
+      renderThemeSwatches();
+      updateCreatorPreview();
+    }
+
+    function onCustomColorChange() {
+      creatorState.themeId = 'custom';
+      creatorState.bg = document.getElementById('tpl-bg-color').value;
+      creatorState.accent = document.getElementById('tpl-accent-color').value;
+      renderThemeSwatches();
+      updateCreatorPreview();
+    }
+
+    function renderCreatorItems() {
+      const wrap = document.getElementById('tpl-items-list');
+      const countEl = document.getElementById('tpl-item-count');
+      if (countEl) countEl.textContent = creatorState.items.length;
+      if (!wrap) return;
+      wrap.innerHTML = creatorState.items.map((item, idx) => `
+        <div class="tpl-item-row">
+          <div class="tpl-item-top">
+            <input type="text" placeholder="Dish name" value="${escapeHtml(item.name)}" oninput="updateCreatorItem(${idx}, 'name', this.value)" />
+            <input type="text" placeholder="₹ Price" value="${escapeHtml(item.price)}" oninput="updateCreatorItem(${idx}, 'price', this.value)" />
+            <button class="tpl-item-del" type="button" title="Remove dish" onclick="removeCreatorItem(${idx})">✕</button>
+          </div>
+          <div class="tpl-item-bottom">
+            <input type="text" placeholder="Short description (optional)" value="${escapeHtml(item.desc || '')}" oninput="updateCreatorItem(${idx}, 'desc', this.value)" />
+            <select onchange="updateCreatorItem(${idx}, 'model', this.value)">
+              ${MODEL_OPTIONS.map(m => `<option value="${m.value}" ${item.model === m.value ? 'selected' : ''}>${escapeHtml(m.label)}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function syncCreatorFormFromState() {
+      document.getElementById('tpl-title').value = creatorState.title || '';
+      document.getElementById('tpl-subtitle').value = creatorState.subtitle || '';
+      document.getElementById('tpl-orientation').value = creatorState.orientation || 'landscape';
+      document.getElementById('tpl-bg-color').value = creatorState.bg || '#fffbeb';
+      document.getElementById('tpl-accent-color').value = creatorState.accent || '#b45309';
+      document.getElementById('tpl-border').value = creatorState.border || 'double';
+      document.getElementById('tpl-footer').value = creatorState.footer || '';
+      document.getElementById('tpl-ar-badges').checked = creatorState.showArBadges !== false;
+      renderThemeSwatches();
+      renderCreatorItems();
+      updateCreatorPreview();
+    }
+
+    function syncCreatorStateFromForm() {
+      creatorState.title = document.getElementById('tpl-title').value;
+      creatorState.subtitle = document.getElementById('tpl-subtitle').value;
+      creatorState.orientation = document.getElementById('tpl-orientation').value;
+      creatorState.bg = document.getElementById('tpl-bg-color').value;
+      creatorState.accent = document.getElementById('tpl-accent-color').value;
+      creatorState.border = document.getElementById('tpl-border').value;
+      creatorState.footer = document.getElementById('tpl-footer').value;
+      creatorState.showArBadges = document.getElementById('tpl-ar-badges').checked;
+    }
+
+    function updateCreatorPreview() {
+      syncCreatorStateFromForm();
+      const canvas = document.getElementById('tpl-preview-canvas');
+      if (!canvas) return;
+      renderMenuCardToCanvas(canvas, creatorState);
+      const meta = document.getElementById('tpl-preview-meta');
+      if (meta) {
+        meta.textContent = `${creatorState.orientation === 'portrait' ? 'Portrait 720×1024' : 'Landscape 1024×720'} • ${creatorState.items.length} dish${creatorState.items.length === 1 ? '' : 'es'} • Ready for MindAR`;
+      }
+    }
+
+    function applyCreatorPreset(presetId) {
+      const p = TEMPLATE_PRESETS[presetId];
+      if (!p) return;
+      creatorState = JSON.parse(JSON.stringify(p));
+      syncCreatorFormFromState();
+    }
+
+    function addCreatorItem() {
+      if (creatorState.items.length >= 10) {
+        showToast('Maximum 10 dishes per single-page menu card for crisp AR scanning.');
+        return;
+      }
+      const model = MODEL_OPTIONS[creatorState.items.length % MODEL_OPTIONS.length].value;
+      creatorState.items.push({ name: `Special Dish ${creatorState.items.length + 1}`, price: '₹150', desc: '', model });
+      renderCreatorItems();
+      updateCreatorPreview();
+    }
+
+    function removeCreatorItem(idx) {
+      if (creatorState.items.length <= 1) {
+        showToast('Keep at least 1 dish on the menu card.');
+        return;
+      }
+      creatorState.items.splice(idx, 1);
+      renderCreatorItems();
+      updateCreatorPreview();
+    }
+
+    function updateCreatorItem(idx, key, val) {
+      if (!creatorState.items[idx]) return;
+      creatorState.items[idx][key] = val;
+      updateCreatorPreview();
+    }
+
+    function openTemplateCreator() {
+      syncCreatorFormFromState();
+      document.getElementById('template-creator-modal').classList.add('open');
+    }
+
+    function closeTemplateCreator() {
+      document.getElementById('template-creator-modal').classList.remove('open');
+    }
+
+    function saveCurrentCreatorTemplate() {
+      syncCreatorStateFromForm();
+      const copy = JSON.parse(JSON.stringify(creatorState));
+      copy.title = (copy.title || 'Custom Menu').trim();
+      const list = getSavedTemplates();
+      const existingIdx = list.findIndex(t => (t.title || '').toLowerCase() === copy.title.toLowerCase());
+      if (existingIdx >= 0) list[existingIdx] = copy;
+      else list.unshift(copy);
+      persistSavedTemplates(list.slice(0, 12));
+      renderSavedTemplatesUI();
+      showToast(`Saved "${copy.title}" to My Saved Templates!`);
+    }
+
+    function downloadCreatorPng() {
+      syncCreatorStateFromForm();
+      const canvas = document.getElementById('tpl-preview-canvas');
+      renderMenuCardToCanvas(canvas, creatorState);
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = `${slugify(creatorState.title)}-menu-card.png`;
+      a.click();
+      showToast('Downloaded menu card PNG — ready to print or compile targets.mind!');
+    }
+
+    function applyCreatorToStudio() {
+      syncCreatorStateFromForm();
+      const autoBtns = document.getElementById('tpl-auto-btns').checked;
+      const shouldSave = document.getElementById('tpl-save-local').checked;
+      if (shouldSave) saveCurrentCreatorTemplate();
+      applyMenuConfigToStudio(JSON.parse(JSON.stringify(creatorState)), autoBtns);
+      closeTemplateCreator();
+      showToast(autoBtns
+        ? `Menu card created with ${buttons.length} Virtual Buttons! Switch to 2. 3D Studio to preview.`
+        : 'Menu card created! Click anywhere on the card to place Virtual Buttons.');
+    }
+
+    // Initialize saved templates row on page load
+    renderSavedTemplatesUI();
+
+    let currentBlobUrl = null;
+    const uploadStatus = document.getElementById('upload-status');
+    const uploadOverlay = document.getElementById('upload-overlay');
+
+    // Surface unexpected runtime errors visibly inside the upload card
+    window.addEventListener('error', (e) => {
+      if (uploadOverlay && uploadOverlay.style.display !== 'none' && e && e.message) {
+        setUploadStatus(`Error: ${e.message}`, 'error');
+      }
+    });
+
+    function setUploadStatus(message, type = 'info') {
+      if (!message) {
+        uploadStatus.style.display = 'none';
+        uploadStatus.textContent = '';
+        return;
+      }
+      uploadStatus.style.display = 'block';
+      uploadStatus.textContent = message;
+      if (type === 'error') {
+        uploadStatus.style.background = 'rgba(239,68,68,0.16)';
+        uploadStatus.style.color = '#fca5a5';
+        uploadStatus.style.border = '1px solid rgba(239,68,68,0.35)';
+      } else {
+        uploadStatus.style.background = 'rgba(245,158,11,0.14)';
+        uploadStatus.style.color = '#fde68a';
+        uploadStatus.style.border = '1px solid rgba(245,158,11,0.35)';
+      }
+    }
+
+    function setCatalogueImage(src, isBlob = false, openStudio = false, fallbackFn = null) {
+      let finished = false;
+      const previousBlobUrl = currentBlobUrl;
+
+      const onSuccess = () => {
+        if (finished) return;
+        if (!catalogueImg.naturalWidth || !catalogueImg.naturalHeight) {
+          onFailure('The uploaded file loaded with invalid dimensions. Please try a JPG or PNG image.');
+          return;
+        }
+        finished = true;
+        catalogueDataUrl = src;
+        currentBlobUrl = isBlob ? src : null;
+        if (previousBlobUrl && previousBlobUrl !== currentBlobUrl) {
+          URL.revokeObjectURL(previousBlobUrl);
+        }
+        catalogueAspect = catalogueImg.naturalWidth / catalogueImg.naturalHeight;
+        uploadOverlay.style.setProperty('display', 'none', 'important');
+        setUploadStatus('');
+        renderEditor();
+        if (openStudio || currentMode === 'preview') {
+          setMode('preview');
+        }
+      };
+
+      const onFailure = (msg) => {
+        if (finished) return;
+        finished = true;
+        if (isBlob) URL.revokeObjectURL(src);
+        if (fallbackFn) {
+          fallbackFn();
+          return;
+        }
+        const errorText = msg || 'Could not open this image. If it is HEIC/TIFF/corrupted, please export it as JPG or PNG and try again.';
+        setUploadStatus(errorText, 'error');
+        if (uploadOverlay.style.display === 'none') {
+          alert(errorText);
+        }
+      };
+
+      catalogueImg.onload = onSuccess;
+      catalogueImg.onerror = () => onFailure();
+      catalogueImg.src = src;
+
+      // Handle cached / synchronously decoded images where onload may not re-fire
+      if (catalogueImg.complete && catalogueImg.naturalWidth > 0 && catalogueImg.src === src) {
+        onSuccess();
+      }
+    }
+
+    function isImageFile(file) {
+      if (file.type && file.type.startsWith('image/')) return true;
+      return /\.(jpe?g|png|webp|gif|bmp|svg|avif)$/i.test(file.name || '');
+    }
+
+    function isPdfFile(file) {
+      return file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+    }
+
+    function loadScriptOnce(src) {
+      return new Promise((resolve, reject) => {
+        const existing = document.querySelector(`script[src="${src}"]`);
+        if (existing) {
+          if (existing.dataset.loaded === 'true') return resolve();
+          existing.addEventListener('load', resolve, { once: true });
+          existing.addEventListener('error', reject, { once: true });
+          return;
+        }
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = () => { s.dataset.loaded = 'true'; resolve(); };
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+
+    // ---------- PDF LOADER WITH WORKER FALLBACK & MULTI-PAGE PICKER ----------
+    let loadedPdfDoc = null;
+    let loadedPdfName = '';
+    let selectedPdfPage = 1;
+    let pdfWorkerBlobUrl = null;
+    const PDFJS_VERSION = '3.11.174';
+    const PDF_CDNS = [
+      `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}`,
+      `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build`
+    ];
+
+    async function ensurePdfJsLoaded() {
+      if (window.pdfjsLib) return window.pdfjsLib;
+      let lastErr = null;
+      for (const base of PDF_CDNS) {
+        try {
+          await loadScriptOnce(`${base}/pdf.min.js`);
+          if (window.pdfjsLib) {
+            const workerUrl = `${base}/pdf.worker.min.js`;
+            if (!pdfWorkerBlobUrl) {
+              try {
+                const res = await fetch(workerUrl);
+                if (res.ok) {
+                  const code = await res.text();
+                  pdfWorkerBlobUrl = URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
+                }
+              } catch (_) {
+                // Fallback below
+              }
+            }
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerBlobUrl || workerUrl;
+            window.pdfjsLib._foodiarWorkerFallback = workerUrl;
+            return window.pdfjsLib;
+          }
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error('PDF viewer failed to load.');
+    }
+
+    async function openPdfDocumentWithFallback(pdfjsLib, arrayBuffer) {
+      try {
+        return await pdfjsLib.getDocument({ data: arrayBuffer.slice(0) }).promise;
+      } catch (workerErr) {
+        // Fallback for strict file:// or cross-origin Worker blocks: load worker on main thread
+        if (pdfjsLib._foodiarWorkerFallback && !window.pdfjsWorker) {
+          await loadScriptOnce(pdfjsLib._foodiarWorkerFallback);
+        }
+        return await pdfjsLib.getDocument({ data: arrayBuffer.slice(0) }).promise;
+      }
+    }
+
+    async function renderPdfPageToDataUrl(pdf, pageNum, maxSide = 1800) {
+      const clamped = Math.min(pdf.numPages, Math.max(1, Number(pageNum) || 1));
+      const page = await pdf.getPage(clamped);
+      const baseViewport = page.getViewport({ scale: 1 });
+      const scale = Math.min(2.2, maxSide / Math.max(baseViewport.width, baseViewport.height));
+      const viewport = page.getViewport({ scale });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(viewport.width));
+      canvas.height = Math.max(1, Math.round(viewport.height));
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      return canvas.toDataURL('image/png');
+    }
+
+    async function applyPdfPageToStudio(pageNum) {
+      if (!loadedPdfDoc) return;
+      const clamped = Math.min(loadedPdfDoc.numPages, Math.max(1, Number(pageNum) || 1));
+      selectedPdfPage = clamped;
+      setUploadStatus(`Rendering PDF page ${clamped} of ${loadedPdfDoc.numPages}...`);
+      if (uploadOverlay.style.display === 'none') {
+        showToast(`Rendering PDF page ${clamped}/${loadedPdfDoc.numPages}...`);
+      }
+      try {
+        const dataUrl = await renderPdfPageToDataUrl(loadedPdfDoc, clamped, 1800);
+        const pdfBtn = document.getElementById('btn-pdf-page');
+        if (pdfBtn) {
+          pdfBtn.style.display = loadedPdfDoc.numPages > 1 ? 'inline-flex' : 'none';
+          pdfBtn.textContent = `📄 Page ${clamped}/${loadedPdfDoc.numPages}`;
+        }
+        closePdfPagePicker();
+        setCatalogueImage(dataUrl, false, false);
+        setMode('edit');
+        showToast(`Loaded "${loadedPdfName || 'PDF'}" (Page ${clamped}). Click on any dish to place a Virtual Button!`);
+      } catch (err) {
+        console.error('PDF page render failed:', err);
+        const msg = 'Could not render this PDF page. Please try exporting that page as JPG/PNG.';
+        setUploadStatus(msg, 'error');
+        showToast(msg);
+      }
+    }
+
+    async function openPdfPagePicker() {
+      if (!loadedPdfDoc) return;
+      const modal = document.getElementById('pdf-page-modal');
+      const grid = document.getElementById('pdf-pages-grid');
+      const numInp = document.getElementById('pdf-page-num-input');
+      const totalEl = document.getElementById('pdf-total-pages');
+      const subEl = document.getElementById('pdf-modal-sub');
+
+      numInp.max = loadedPdfDoc.numPages;
+      numInp.value = selectedPdfPage;
+      totalEl.textContent = `/ ${loadedPdfDoc.numPages}`;
+      subEl.textContent = `${loadedPdfName || 'PDF'} • ${loadedPdfDoc.numPages} pages (showing thumbnails for first ${Math.min(12, loadedPdfDoc.numPages)})`;
+      grid.innerHTML = '';
+      modal.classList.add('open');
+
+      const previewCount = Math.min(12, loadedPdfDoc.numPages);
+      for (let p = 1; p <= previewCount; p++) {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'pdf-page-card' + (p === selectedPdfPage ? ' active' : '');
+        card.dataset.page = p;
+        card.innerHTML = `<div style="height:150px; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:11px;">Loading…</div><span>Page ${p}</span>`;
+        card.addEventListener('click', () => {
+          selectedPdfPage = p;
+          numInp.value = p;
+          grid.querySelectorAll('.pdf-page-card').forEach(el => el.classList.toggle('active', Number(el.dataset.page) === p));
+        });
+        card.addEventListener('dblclick', () => applyPdfPageToStudio(p));
+        grid.appendChild(card);
+
+        renderPdfPageToDataUrl(loadedPdfDoc, p, 320).then(thumbUrl => {
+          const placeholder = card.querySelector('div');
+          if (placeholder) {
+            const img = document.createElement('img');
+            img.src = thumbUrl;
+            img.alt = `PDF Page ${p}`;
+            placeholder.replaceWith(img);
+          }
+        }).catch(() => {});
+      }
+    }
+
+    function closePdfPagePicker() {
+      document.getElementById('pdf-page-modal').classList.remove('open');
+    }
+
+    function confirmPdfPageSelection() {
+      const val = parseInt(document.getElementById('pdf-page-num-input').value, 10) || selectedPdfPage || 1;
+      applyPdfPageToStudio(val);
+    }
+
+    async function renderPdfFirstPage(file) {
+      setUploadStatus(`Opening PDF "${file.name}"...`);
+      if (uploadOverlay.style.display === 'none') {
+        showToast(`Opening PDF "${file.name}"...`);
+      }
+      try {
+        const pdfjsLib = await ensurePdfJsLoaded();
+        const data = await file.arrayBuffer();
+        const pdf = await openPdfDocumentWithFallback(pdfjsLib, data);
+        loadedPdfDoc = pdf;
+        loadedPdfName = file.name || 'Menu.pdf';
+        selectedPdfPage = 1;
+        if (pdf.numPages > 1) {
+          setUploadStatus('');
+          openPdfPagePicker();
+        } else {
+          await applyPdfPageToStudio(1);
+        }
+      } catch (err) {
+        console.error('PDF upload failed:', err);
+        const msg = 'Could not open this PDF directly (check internet connection or convert the page to JPG/PNG and upload).';
+        setUploadStatus(msg, 'error');
+        if (uploadOverlay.style.display === 'none') alert(msg);
+      }
+    }
+
+    // ---------- FILE UPLOAD (CLICK + DRAG & DROP) ----------
+    function handleUpload(file) {
+      if (!file) return;
+
+      if (isPdfFile(file)) {
+        renderPdfFirstPage(file);
+        return;
+      }
+
+      if (!isImageFile(file)) {
+        const msg = /\.mind$/i.test(file.name || '')
+          ? 'That is a compiled targets.mind file. Upload your JPG, PNG, WEBP, or PDF catalogue image here; keep targets.mind for hosting.'
+          : 'Please upload a valid JPG, PNG, WEBP, or PDF catalogue file.';
+        setUploadStatus(msg, 'error');
+        if (uploadOverlay.style.display === 'none') alert(msg);
+        return;
+      }
+
+      setUploadStatus(`Opening "${file.name}"...`);
+
+      const readAsDataUrlFallback = () => {
+        const reader = new FileReader();
+        reader.onload = (e) => setCatalogueImage(e.target.result, false, true);
+        reader.onerror = () => {
+          const msg = 'Failed to read the selected file. Please try again with a JPG or PNG image.';
+          setUploadStatus(msg, 'error');
+          if (uploadOverlay.style.display === 'none') alert(msg);
+        };
+        reader.readAsDataURL(file);
+      };
+
+      // Use ObjectURL for fast, low-memory loading of large catalogue images, with DataURL fallback
+      try {
+        const blobUrl = URL.createObjectURL(file);
+        setCatalogueImage(blobUrl, true, true, readAsDataUrlFallback);
+      } catch (err) {
+        readAsDataUrlFallback();
+      }
+    }
+
+    ['file-init', 'file-bar', 'file-pdf'].forEach(id => {
+      const inputEl = document.getElementById(id);
+      if (!inputEl) return;
+      inputEl.addEventListener('click', () => {
+        inputEl.value = '';
+      });
+      inputEl.addEventListener('change', (e) => {
+        const files = e.target && e.target.files;
+        if (!files || !files.length) return;
+        handleUpload(files[0]);
+      });
+    });
+
+    // Close modals with Escape key
+    window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      closeTemplateCreator();
+      closePdfPagePicker();
+      document.getElementById('export-modal').classList.remove('open');
+    });
+
+    const dz = document.getElementById('drop-zone');
+    ['dragenter', 'dragover'].forEach(evt => dz.addEventListener(evt, e => { e.preventDefault(); dz.style.background = 'rgba(245,158,11,0.18)'; }));
+    ['dragleave', 'drop'].forEach(evt => dz.addEventListener(evt, e => { e.preventDefault(); dz.style.background = 'rgba(245,158,11,0.06)'; }));
+    dz.addEventListener('drop', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      const files = e.dataTransfer && e.dataTransfer.files;
+      if (files && files.length) {
+        handleUpload(files[0]);
+      } else {
+        setUploadStatus('Please drop a local JPG, PNG, WEBP, or PDF file from your computer.', 'error');
+      }
+    });
+
+    // Prevent browser from navigating away if dropped outside the dashed box
+    window.addEventListener('dragover', e => e.preventDefault());
+    window.addEventListener('drop', e => {
+      e.preventDefault();
+      const files = e.dataTransfer && e.dataTransfer.files;
+      if (files && files.length) {
+        handleUpload(files[0]);
+      }
+    });
+
+    // ---------- 2D EDITOR: ADD & DRAG VIRTUAL BUTTONS ----------
+    catalogueImg.addEventListener('click', (e) => {
+      const rect = catalogueImg.getBoundingClientRect();
+      const x = Math.min(0.95, Math.max(0.05, (e.clientX - rect.left) / rect.width));
+      const y = Math.min(0.95, Math.max(0.05, (e.clientY - rect.top) / rect.height));
+      const b = { id: nextId++, label: `Dish ${buttons.length + 1}`, model: 'dosa', x, y, scale: 1.0 };
+      buttons.push(b);
+      selectedId = b.id;
+      renderEditor();
+    });
+
+    function addButtonAtCenter() {
+      const b = { id: nextId++, label: `Dish ${buttons.length + 1}`, model: 'biryani', x: 0.5, y: 0.5, scale: 1.0 };
+      buttons.push(b);
+      selectedId = b.id;
+      activePreviewBtnId = b.id;
+      renderEditor();
+      if (currentMode === 'preview') syncThreeStudio();
+    }
+
+    function selectButton(id) {
+      selectedId = id;
+      renderEditor();
+      if (currentMode === 'preview') {
+        const b = buttons.find(x => x.id === id);
+        if (b && activeFoodGroup) show3DAboveButton(b, catalogueWorldW, catalogueWorldH);
+      }
+    }
+
+    const CATALOGUE_SURFACE_Y = 0.02;
+
+    function getModelPos(b) {
+      return {
+        x: (typeof b.mx === 'number') ? b.mx : b.x,
+        y: (typeof b.my === 'number') ? b.my : b.y,
+        h: (typeof b.mh === 'number') ? Math.max(0, b.mh) : 0
+      };
+    }
+
+    function applyActiveModelTransform(b) {
+      if (!b || currentMode !== 'preview' || activePreviewBtnId !== b.id) return;
+      if (!activeFoodGroup || !activeFoodGroup.children[0]) return;
+      const mp = getModelPos(b);
+      activeFoodGroup.children[0].position.set(
+        (mp.x - 0.5) * catalogueWorldW,
+        CATALOGUE_SURFACE_Y + mp.h,
+        (mp.y - 0.5) * catalogueWorldH
+      );
+    }
+
+    function syncInspector() {
+      const sel = buttons.find(b => b.id === selectedId);
+      document.getElementById('insp-empty').style.display = sel ? 'none' : 'block';
+      document.getElementById('insp-form').style.display = sel ? 'block' : 'none';
+      if (sel) {
+        document.getElementById('inp-label').value = sel.label;
+        document.getElementById('inp-model').value = sel.model;
+        document.getElementById('inp-scale').value = sel.scale;
+        document.getElementById('val-scale').textContent = sel.scale.toFixed(1);
+        const px = Math.round(sel.x * 100);
+        const py = Math.round(sel.y * 100);
+        document.getElementById('inp-pos-x').value = px;
+        document.getElementById('inp-pos-y').value = py;
+        document.getElementById('val-pos-x').textContent = px;
+        document.getElementById('val-pos-y').textContent = py;
+        const mp = getModelPos(sel);
+        const mx = Math.round(mp.x * 100);
+        const my = Math.round(mp.y * 100);
+        document.getElementById('inp-model-x').value = mx;
+        document.getElementById('inp-model-y').value = my;
+        document.getElementById('inp-model-h').value = mp.h.toFixed(2);
+        document.getElementById('val-model-x').textContent = mx;
+        document.getElementById('val-model-y').textContent = my;
+        document.getElementById('val-model-h').textContent = mp.h.toFixed(2);
+      }
+    }
+
+    function updateActivePinVisuals() {
+      document.querySelectorAll('.hotspot-pin').forEach(el => {
+        el.classList.toggle('active', Number(el.dataset.id) === selectedId);
+      });
+      document.querySelectorAll('.vbtn-item').forEach(el => {
+        el.classList.toggle('active', Number(el.dataset.id) === selectedId);
+      });
+      syncInspector();
+    }
+
+    function renderEditor() {
+      document.getElementById('btn-count').textContent = buttons.length;
+      pinsLayer.innerHTML = '';
+      buttons.forEach(b => {
+        const pin = document.createElement('div');
+        pin.className = 'hotspot-pin' + (b.id === selectedId ? ' active' : '');
+        pin.dataset.id = b.id;
+        pin.style.left = (b.x * 100) + '%';
+        pin.style.top = (b.y * 100) + '%';
+        pin.textContent = b.label;
+        pin.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          selectedId = b.id;
+          updateActivePinVisuals();
+          pin.classList.add('dragging');
+          if (pin.setPointerCapture) pin.setPointerCapture(e.pointerId);
+
+          const rect = catalogueImg.getBoundingClientRect();
+          const onMove = (ev) => {
+            if (!rect.width || !rect.height) return;
+            b.x = Math.min(0.96, Math.max(0.04, (ev.clientX - rect.left) / rect.width));
+            b.y = Math.min(0.96, Math.max(0.04, (ev.clientY - rect.top) / rect.height));
+            pin.style.left = (b.x * 100) + '%';
+            pin.style.top = (b.y * 100) + '%';
+            const px = Math.round(b.x * 100);
+            const py = Math.round(b.y * 100);
+            document.getElementById('inp-pos-x').value = px;
+            document.getElementById('inp-pos-y').value = py;
+            document.getElementById('val-pos-x').textContent = px;
+            document.getElementById('val-pos-y').textContent = py;
+          };
+          const onUp = (ev) => {
+            pin.classList.remove('dragging');
+            if (pin.releasePointerCapture) {
+              try { pin.releasePointerCapture(ev.pointerId); } catch (_) {}
+            }
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+          };
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+          window.addEventListener('pointercancel', onUp);
+        }, true);
+        pinsLayer.appendChild(pin);
+      });
+
+      vbtnList.innerHTML = buttons.map(b => `
+        <div class="vbtn-item ${b.id === selectedId ? 'active' : ''}" data-id="${b.id}" onclick="selectButton(${b.id})">
+          <span>${escapeHtml(b.label)}</span><span style="color:var(--muted); font-size:11px;">${escapeHtml(b.model)}</span>
+        </div>
+      `).join('');
+
+      syncInspector();
+    }
+
+    function updateSelectedPosition() {
+      const sel = buttons.find(b => b.id === selectedId);
+      if (!sel) return;
+      const px = parseFloat(document.getElementById('inp-pos-x').value);
+      const py = parseFloat(document.getElementById('inp-pos-y').value);
+      sel.x = Math.min(0.96, Math.max(0.04, px / 100));
+      sel.y = Math.min(0.96, Math.max(0.04, py / 100));
+      document.getElementById('val-pos-x').textContent = Math.round(sel.x * 100);
+      document.getElementById('val-pos-y').textContent = Math.round(sel.y * 100);
+      const pin = pinsLayer.querySelector(`.hotspot-pin[data-id="${sel.id}"]`);
+      if (pin) {
+        pin.style.left = (sel.x * 100) + '%';
+        pin.style.top = (sel.y * 100) + '%';
+      }
+      if (currentMode === 'preview' && activePreviewBtnId === sel.id) {
+        applyActiveModelTransform(sel);
+      }
+      syncInspector();
+    }
+
+    function updateSelectedModelPosition() {
+      const sel = buttons.find(b => b.id === selectedId);
+      if (!sel) return;
+      sel.mx = Math.min(1.0, Math.max(0.0, parseFloat(document.getElementById('inp-model-x').value) / 100));
+      sel.my = Math.min(1.0, Math.max(0.0, parseFloat(document.getElementById('inp-model-y').value) / 100));
+      sel.mh = Math.min(1.2, Math.max(0, parseFloat(document.getElementById('inp-model-h').value) || 0));
+      document.getElementById('val-model-x').textContent = Math.round(sel.mx * 100);
+      document.getElementById('val-model-y').textContent = Math.round(sel.my * 100);
+      document.getElementById('val-model-h').textContent = sel.mh.toFixed(2);
+      applyActiveModelTransform(sel);
+    }
+
+    function resetSelectedModelPosition() {
+      const sel = buttons.find(b => b.id === selectedId);
+      if (!sel) return;
+      delete sel.mx;
+      delete sel.my;
+      sel.mh = 0;
+      syncInspector();
+      applyActiveModelTransform(sel);
+    }
+
+    function updateSelected() {
+      const sel = buttons.find(b => b.id === selectedId);
+      if (!sel) return;
+      sel.label = document.getElementById('inp-label').value || 'Dish';
+      sel.model = document.getElementById('inp-model').value;
+      sel.scale = parseFloat(document.getElementById('inp-scale').value);
+      document.getElementById('val-scale').textContent = sel.scale.toFixed(1);
+      renderEditor();
+      if (currentMode === 'preview') syncThreeStudio();
+    }
+
+    function deleteSelected() {
+      buttons = buttons.filter(b => b.id !== selectedId);
+      selectedId = buttons.length ? buttons[0].id : null;
+      if (!buttons.some(b => b.id === activePreviewBtnId)) activePreviewBtnId = selectedId;
+      renderEditor();
+      if (currentMode === 'preview') syncThreeStudio();
+    }
+
+    // ---------- MODE SWITCH ----------
+    function setMode(mode) {
+      currentMode = mode;
+      document.getElementById('tab-edit').classList.toggle('active', mode === 'edit');
+      document.getElementById('tab-preview').classList.toggle('active', mode === 'preview');
+      document.getElementById('editor-view').style.display = mode === 'edit' ? 'flex' : 'none';
+      document.getElementById('preview-view').style.display = mode === 'preview' ? 'block' : 'none';
+      if (mode === 'preview') initThreePreview();
+    }
+
+    // ---------- 3D STUDIO (THREE.JS) ----------
+    let scene, camera, renderer, controls, cardMesh, activeFoodGroup, animId;
+    let catalogueWorldW = 4.26, catalogueWorldH = 3.0;
+
+    function buildFoodMesh(type) {
+      const g = new THREE.Group();
+      const m = (c, r = 0.5) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+      if (type === 'dosa') {
+        g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.4, 0.04, 24), m(0x16a34a)));
+        const d = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.7, 20), m(0xd97706));
+        d.rotation.z = Math.PI / 2; d.position.y = 0.14; g.add(d);
+        const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.08, 0.1, 16), m(0xfef3c7));
+        bowl.position.set(0.22, 0.07, 0.22); g.add(bowl);
+      } else if (type === 'biryani') {
+        const pot = new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 16), m(0x9a3412));
+        pot.scale.y = 0.7; pot.position.y = 0.16; g.add(pot);
+        const rice = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 12), m(0xfbbf24));
+        rice.scale.y = 0.45; rice.position.y = 0.31; g.add(rice);
+      } else if (type === 'coffee') {
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.1, 0.28, 20), m(0xe5e7eb, 0.2));
+        cup.position.y = 0.16; g.add(cup);
+        const foam = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.02, 20), m(0xfef3c7));
+        foam.position.y = 0.3; g.add(foam);
+      } else if (type === 'burger') {
+        const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.24, 0.08, 20), m(0xd97706)); b1.position.y = 0.04; g.add(b1);
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.08, 20), m(0x78350f)); p.position.y = 0.12; g.add(p);
+        const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.25, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), m(0xd97706)); b2.position.y = 0.16; g.add(b2);
+      } else if (type === 'pizza') {
+        const cr = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.05, 24), m(0xd97706)); cr.position.y = 0.03; g.add(cr);
+        const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.055, 24), m(0xfde047)); ch.position.y = 0.032; g.add(ch);
+      } else {
+        const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.38, 0.04, 24), m(0xe2e8f0)); g.add(pl);
+        const i1 = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), m(0xffffff)); i1.scale.y = 0.45; i1.position.set(-0.14, 0.08, 0); g.add(i1);
+        const i2 = i1.clone(); i2.position.set(0.14, 0.08, -0.04); g.add(i2);
+      }
+      // Normalize every model so its base sits flush at local y = 0 (directly on top of the catalogue)
+      const box = new THREE.Box3().setFromObject(g);
+      if (isFinite(box.min.y)) {
+        g.children.forEach(child => { child.position.y -= box.min.y; });
+      }
+      return g;
+    }
+
+    function projectClientToCatalogue(clientX, clientY) {
+      if (!camera || !cardMesh || !renderer || typeof THREE === 'undefined') return null;
+      const rect = renderer.domElement.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      const ndc = new THREE.Vector2(
+        ((clientX - rect.left) / rect.width) * 2 - 1,
+        -((clientY - rect.top) / rect.height) * 2 + 1
+      );
+      const raycaster = new THREE.Raycaster();
+      raycaster.setFromCamera(ndc, camera);
+      const hits = raycaster.intersectObject(cardMesh, false);
+      if (!hits.length) return null;
+      const pt = hits[0].point;
+      return {
+        x: Math.min(0.96, Math.max(0.04, pt.x / catalogueWorldW + 0.5)),
+        y: Math.min(0.96, Math.max(0.04, pt.z / catalogueWorldH + 0.5))
+      };
+    }
+
+    function syncThreeStudio() {
+      const labelsEl = document.getElementById('floating-labels');
+      const statusEl = document.getElementById('preview-status');
+      if (!labelsEl || !activeFoodGroup) return;
+
+      labelsEl.innerHTML = '';
+      buttons.forEach(b => {
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'ar-vbtn-3d' + (b.id === activePreviewBtnId ? ' active' : '');
+        el.textContent = b.label;
+        el.dataset.id = b.id;
+        el.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const startX = e.clientX;
+          const startY = e.clientY;
+          let moved = false;
+          el.classList.add('dragging');
+          if (controls) controls.enabled = false;
+          if (el.setPointerCapture) el.setPointerCapture(e.pointerId);
+
+          show3DAboveButton(b, catalogueWorldW, catalogueWorldH);
+
+          const onMove = (ev) => {
+            if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 3) moved = true;
+            const pos = projectClientToCatalogue(ev.clientX, ev.clientY);
+            if (!pos) return;
+            b.x = pos.x;
+            b.y = pos.y;
+            if (activeFoodGroup && activeFoodGroup.children[0]) {
+              applyActiveModelTransform(b);
+            }
+            const pin = pinsLayer.querySelector(`.hotspot-pin[data-id="${b.id}"]`);
+            if (pin) {
+              pin.style.left = (b.x * 100) + '%';
+              pin.style.top = (b.y * 100) + '%';
+            }
+            syncInspector();
+          };
+          const onUp = (ev) => {
+            el.classList.remove('dragging');
+            if (controls) controls.enabled = true;
+            if (el.releasePointerCapture) {
+              try { el.releasePointerCapture(ev.pointerId); } catch (_) {}
+            }
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+            if (moved) {
+              statusEl.textContent = `Moved "${b.label}" to X ${Math.round(b.x * 100)}%, Y ${Math.round(b.y * 100)}%`;
+            }
+          };
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+          window.addEventListener('pointercancel', onUp);
+        }, true);
+        labelsEl.appendChild(el);
+      });
+
+      const activeBtn = buttons.find(b => b.id === activePreviewBtnId) || buttons.find(b => b.id === selectedId);
+      if (activeBtn) {
+        show3DAboveButton(activeBtn, catalogueWorldW, catalogueWorldH);
+      } else {
+        while (activeFoodGroup.children.length) activeFoodGroup.remove(activeFoodGroup.children[0]);
+        activePreviewBtnId = null;
+        statusEl.textContent = buttons.length
+          ? 'Drag any Virtual Button to reposition it, or click to view its 3D model above'
+          : '3D Studio ready — click + Add Virtual Button or Place Buttons to add 3D dishes';
+      }
+    }
+
+    function handleThreeResize() {
+      if (currentMode !== 'preview' || !renderer || !camera) return;
+      const box = document.getElementById('three-container');
+      const width = box.clientWidth || box.parentElement.clientWidth || 800;
+      const height = box.clientHeight || box.parentElement.clientHeight || 500;
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height);
+    }
+
+    window.addEventListener('resize', handleThreeResize);
+
+    function initThreePreview() {
+      const box = document.getElementById('three-container');
+      const labelsEl = document.getElementById('floating-labels');
+      const statusEl = document.getElementById('preview-status');
+      box.innerHTML = ''; labelsEl.innerHTML = '';
+      if (animId) cancelAnimationFrame(animId);
+
+      if (typeof THREE === 'undefined' || typeof THREE.OrbitControls === 'undefined') {
+        statusEl.textContent = '3D Studio library failed to load. Check your internet connection and reload.';
+        return;
+      }
+
+      const width = box.clientWidth || box.parentElement.clientWidth || 800;
+      const height = box.clientHeight || box.parentElement.clientHeight || 500;
+
+      try {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0b1120);
+        camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+        camera.position.set(0, 3.8, 3.8);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(width, height);
+        box.appendChild(renderer.domElement);
+
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+
+        scene.add(new THREE.GridHelper(12, 24, 0x334155, 0x1e293b));
+        scene.add(new THREE.AmbientLight(0xffffff, 1.0));
+        const dl = new THREE.DirectionalLight(0xffffff, 0.9); dl.position.set(4, 8, 5); scene.add(dl);
+
+        catalogueWorldH = 3.0;
+        catalogueWorldW = catalogueWorldH * catalogueAspect;
+        const tex = new THREE.Texture(catalogueImg);
+        tex.minFilter = THREE.LinearFilter;
+        tex.generateMipmaps = false;
+        tex.needsUpdate = true;
+        cardMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(catalogueWorldW, catalogueWorldH),
+          new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, side: THREE.DoubleSide })
+        );
+        cardMesh.rotation.x = -Math.PI / 2;
+        cardMesh.position.y = 0.015;
+        scene.add(cardMesh);
+
+        activeFoodGroup = new THREE.Group();
+        scene.add(activeFoodGroup);
+
+        // Allow direct dragging of the active 3D model across the catalogue plane
+        let isDraggingModel = false;
+        const modelRaycaster = new THREE.Raycaster();
+        const modelPointerNdc = new THREE.Vector2();
+        const modelHitPoint = new THREE.Vector3();
+
+        const getNdcFromEvent = (ev) => {
+          const rect = renderer.domElement.getBoundingClientRect();
+          if (!rect.width || !rect.height) return false;
+          modelPointerNdc.set(
+            ((ev.clientX - rect.left) / rect.width) * 2 - 1,
+            -((ev.clientY - rect.top) / rect.height) * 2 + 1
+          );
+          return true;
+        };
+
+        renderer.domElement.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0 || !activeFoodGroup.children.length) return;
+          if (!getNdcFromEvent(e)) return;
+          modelRaycaster.setFromCamera(modelPointerNdc, camera);
+          const hits = modelRaycaster.intersectObjects(activeFoodGroup.children, true);
+          if (!hits.length) return;
+          const activeBtn = buttons.find(x => x.id === activePreviewBtnId);
+          if (!activeBtn) return;
+
+          e.preventDefault();
+          e.stopPropagation();
+          e.stopImmediatePropagation();
+          isDraggingModel = true;
+          controls.enabled = false;
+          selectedId = activeBtn.id;
+          renderer.domElement.style.cursor = 'grabbing';
+          if (renderer.domElement.setPointerCapture) {
+            renderer.domElement.setPointerCapture(e.pointerId);
+          }
+
+          const mp = getModelPos(activeBtn);
+          const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(CATALOGUE_SURFACE_Y + mp.h));
+
+          const onMove = (ev) => {
+            if (!isDraggingModel || !getNdcFromEvent(ev)) return;
+            modelRaycaster.setFromCamera(modelPointerNdc, camera);
+            if (!modelRaycaster.ray.intersectPlane(dragPlane, modelHitPoint)) return;
+            activeBtn.mx = Math.min(1.0, Math.max(0.0, modelHitPoint.x / catalogueWorldW + 0.5));
+            activeBtn.my = Math.min(1.0, Math.max(0.0, modelHitPoint.z / catalogueWorldH + 0.5));
+            activeBtn.mh = mp.h;
+            applyActiveModelTransform(activeBtn);
+            syncInspector();
+          };
+
+          const onUp = (ev) => {
+            isDraggingModel = false;
+            controls.enabled = true;
+            renderer.domElement.style.cursor = '';
+            if (renderer.domElement.releasePointerCapture) {
+              try { renderer.domElement.releasePointerCapture(ev.pointerId); } catch (_) {}
+            }
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+            const cur = getModelPos(activeBtn);
+            statusEl.textContent = `Moved 3D model "${activeBtn.label}" to X ${Math.round(cur.x * 100)}%, Y ${Math.round(cur.y * 100)}%`;
+          };
+
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+          window.addEventListener('pointercancel', onUp);
+        }, true);
+
+        renderer.domElement.addEventListener('pointermove', (e) => {
+          if (isDraggingModel || !activeFoodGroup.children.length) return;
+          if (!getNdcFromEvent(e)) return;
+          modelRaycaster.setFromCamera(modelPointerNdc, camera);
+          const hits = modelRaycaster.intersectObjects(activeFoodGroup.children, true);
+          renderer.domElement.style.cursor = hits.length ? 'grab' : '';
+        });
+
+        syncThreeStudio();
+
+        const v = new THREE.Vector3();
+        const loop = () => {
+          animId = requestAnimationFrame(loop);
+          controls.update();
+          if (activeFoodGroup.children[0]) activeFoodGroup.children[0].rotation.y += 0.015;
+          renderer.render(scene, camera);
+
+          const cw = box.clientWidth || width;
+          const ch = box.clientHeight || height;
+          // Project virtual buttons onto 3D catalogue surface
+          Array.from(labelsEl.children).forEach(el => {
+            const b = buttons.find(x => x.id === Number(el.dataset.id));
+            if (!b) return;
+            v.set((b.x - 0.5) * catalogueWorldW, 0.06, (b.y - 0.5) * catalogueWorldH).project(camera);
+            el.style.left = ((v.x * 0.5 + 0.5) * cw) + 'px';
+            el.style.top = ((-v.y * 0.5 + 0.5) * ch) + 'px';
+          });
+        };
+        loop();
+      } catch (err) {
+        console.error('3D Studio init failed:', err);
+        statusEl.textContent = `3D Studio failed to start: ${err.message || 'WebGL error'}`;
+      }
+    }
+
+    function show3DAboveButton(b, w, h) {
+      activePreviewBtnId = b.id;
+      selectedId = b.id;
+      renderEditor();
+      while (activeFoodGroup.children.length) activeFoodGroup.remove(activeFoodGroup.children[0]);
+      const mesh = buildFoodMesh(b.model);
+      const mp = getModelPos(b);
+      mesh.scale.set(b.scale, b.scale, b.scale);
+      mesh.position.set((mp.x - 0.5) * w, CATALOGUE_SURFACE_Y + mp.h, (mp.y - 0.5) * h);
+      activeFoodGroup.add(mesh);
+      document.querySelectorAll('.ar-vbtn-3d').forEach(el => el.classList.toggle('active', Number(el.dataset.id) === b.id));
+      document.getElementById('preview-status').textContent = `Showing 3D: ${b.label} — drag the button or the 3D model to reposition`;
+    }
+
+    // ---------- EXPORT MOBILE MINDAR HTML & QR ----------
+    function updateQrWarning(url) {
+      const warn = document.getElementById('qr-warning');
+      if (!warn) return;
+      const val = (url || '').trim();
+      const isLocal = /^file:\/\//i.test(val) || /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:|\/|$)/i.test(val);
+      if (!val || isLocal) {
+        warn.style.display = 'block';
+        warn.textContent = 'Note: Phones cannot open localhost / 127.0.0.1 / file:// links (and the editor studio is not the mobile camera). Host your downloaded index.html + targets.mind on HTTPS (e.g. Netlify Drop) and paste that URL here.';
+      } else if (!/^https:\/\//i.test(val)) {
+        warn.style.display = 'block';
+        warn.textContent = 'Mobile cameras require an https:// link to open the webcam for MindAR.';
+      } else {
+        warn.style.display = 'none';
+        warn.textContent = '';
+      }
+    }
+
+    function renderQR(url) {
+      const qrBox = document.getElementById('qr-box');
+      const targetUrl = (url || '').trim();
+      updateQrWarning(targetUrl);
+      qrBox.innerHTML = '';
+      if (typeof QRCode === 'undefined') {
+        qrBox.style.color = '#0f172a';
+        qrBox.style.fontSize = '12px';
+        qrBox.textContent = 'QR library unavailable (check internet).';
+        return;
+      }
+      try {
+        new QRCode(qrBox, { text: targetUrl || window.location.href, width: 170, height: 170 });
+      } catch (err) {
+        qrBox.style.color = '#0f172a';
+        qrBox.style.fontSize = '12px';
+        qrBox.textContent = 'Could not generate QR code for this URL.';
+      }
+    }
+
+    function openExportModal() {
+      const inp = document.getElementById('qr-url-input');
+      if (!inp.value && /^https:\/\//i.test(window.location.href)) {
+        inp.value = window.location.href;
+      }
+      renderQR(inp.value);
+      document.getElementById('export-modal').classList.add('open');
+    }
+
+    function escapeXmlAttr(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function buildAframeFoodMarkup(type) {
+      if (type === 'dosa') {
+        return `
+        <a-cylinder color="#16a34a" radius="0.45" height="0.04" position="0 0 0.02" rotation="90 0 0"></a-cylinder>
+        <a-cone color="#d97706" radius-bottom="0.15" radius-top="0.02" height="0.7" position="0 0 0.16" rotation="0 0 90"></a-cone>
+        <a-cylinder color="#fef3c7" radius="0.09" height="0.1" position="0.22 -0.2 0.09" rotation="90 0 0"></a-cylinder>`;
+      }
+      if (type === 'biryani') {
+        return `
+        <a-sphere color="#9a3412" radius="0.28" scale="1 1 0.7" position="0 0 0.196"></a-sphere>
+        <a-torus color="#7c2d12" radius="0.2" radius-tubular="0.028" position="0 0 0.306"></a-torus>
+        <a-sphere color="#fbbf24" radius="0.19" scale="1 1 0.45" position="0 0 0.346"></a-sphere>`;
+      }
+      if (type === 'coffee') {
+        return `
+        <a-cone color="#e5e7eb" radius-top="0.14" radius-bottom="0.1" height="0.28" position="0 0 0.14" rotation="90 0 0"></a-cone>
+        <a-cylinder color="#fef3c7" radius="0.13" height="0.02" position="0 0 0.28" rotation="90 0 0"></a-cylinder>`;
+      }
+      if (type === 'burger') {
+        return `
+        <a-cylinder color="#d97706" radius="0.25" height="0.08" position="0 0 0.04" rotation="90 0 0"></a-cylinder>
+        <a-cylinder color="#78350f" radius="0.26" height="0.08" position="0 0 0.12" rotation="90 0 0"></a-cylinder>
+        <a-sphere color="#d97706" radius="0.25" phi-length="360" theta-length="90" position="0 0 0.16" rotation="90 0 0"></a-sphere>`;
+      }
+      if (type === 'pizza') {
+        return `
+        <a-cylinder color="#d97706" radius="0.42" height="0.05" position="0 0 0.025" rotation="90 0 0"></a-cylinder>
+        <a-cylinder color="#fde047" radius="0.36" height="0.055" position="0 0 0.03" rotation="90 0 0"></a-cylinder>`;
+      }
+      return `
+        <a-cylinder color="#e2e8f0" radius="0.42" height="0.04" position="0 0 0.02" rotation="90 0 0"></a-cylinder>
+        <a-sphere color="#ffffff" radius="0.14" scale="1 1 0.45" position="-0.14 0 0.10"></a-sphere>
+        <a-sphere color="#ffffff" radius="0.14" scale="1 1 0.45" position="0.14 0.04 0.10"></a-sphere>`;
+    }
+
+    function downloadMindAR() {
+      const targetH = 1.0 / (catalogueAspect || 1.42);
+      const buttonLabels = buttons.map(b => b.label);
+
+      const vbtnsXml = buttons.map((b, i) => {
+        const ax = ((b.x - 0.5) * 1.0).toFixed(3);
+        const ay = ((0.5 - b.y) * targetH).toFixed(3);
+        const safeLabel = escapeXmlAttr(b.label);
+        return `
+      <a-entity id="vbtn-${i}" position="${ax} ${ay} 0.02" visible="false">
+        <a-plane class="clickable" id="vbtn-hit-${i}" data-index="${i}" width="0.26" height="0.09" color="#f59e0b" material="side: double; opacity: 0.94"></a-plane>
+        <a-text value="${safeLabel}" align="center" color="#0f172a" width="1.05" position="0 0 0.012"></a-text>
+      </a-entity>`;
+      }).join('');
+
+      const modelsXml = buttons.map((b, i) => {
+        const mp = getModelPos(b);
+        const ax = ((mp.x - 0.5) * 1.0).toFixed(3);
+        const ay = ((0.5 - mp.y) * targetH).toFixed(3);
+        const az = (0.02 + Math.max(0, mp.h) * 0.45).toFixed(3);
+        const s = (b.scale * 0.25).toFixed(3);
+        return `
+      <a-entity id="model-${i}" position="${ax} ${ay} ${az}" visible="false" scale="${s} ${s} ${s}"
+        animation="property: rotation; to: 0 0 360; loop: true; dur: 8000; easing: linear">
+        ${buildAframeFoodMarkup(b.model)}
+      </a-entity>`;
+      }).join('');
+
+      const count = buttons.length;
+      const labelsJson = JSON.stringify(buttonLabels).replace(/</g, '\\u003c');
+      const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Foodiar – MindAR Catalogue</title>
+  <link rel="icon" href="data:," />
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"><\/script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"><\/script>
+<\/head>
+<body style="margin:0;overflow:hidden;font-family:system-ui,sans-serif;background:#0f172a;">
+  <div id="pill" style="position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:20;background:rgba(15,23,42,0.88);color:#fff;padding:8px 16px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid rgba(255,255,255,0.18);white-space:nowrap;">Point camera at catalogue</div>
+  <a-scene
+    mindar-image="imageTargetSrc: ./targets.mind; uiScanning: yes;"
+    color-space="sRGB"
+    renderer="colorManagement: true, physicallyCorrectLights"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false"
+    cursor="rayOrigin: mouse; fuse: false"
+    raycaster="objects: .clickable; far: 100"
+  >
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+    <a-entity id="target" mindar-image-target="targetIndex: 0">
+      <a-light type="ambient" intensity="1.3"></a-light>
+      <a-light type="directional" position="1 2 2" intensity="1.5"></a-light>
+      ${vbtnsXml}
+      ${modelsXml}
+    </a-entity>
+  </a-scene>
+  <script>
+    const pill = document.getElementById('pill');
+    const target = document.getElementById('target');
+    const labels = ${labelsJson};
+    const count = ${count};
+    let targetActive = false;
+    let activeIdx = -1;
+
+    function resetModels() {
+      activeIdx = -1;
+      for (let j = 0; j < count; j++) {
+        const model = document.getElementById('model-' + j);
+        const hit = document.getElementById('vbtn-hit-' + j);
+        if (model) model.setAttribute('visible', false);
+        if (hit) hit.setAttribute('color', '#f59e0b');
+      }
+    }
+
+    function setButtonsVisible(show) {
+      for (let j = 0; j < count; j++) {
+        const btn = document.getElementById('vbtn-' + j);
+        if (btn) btn.setAttribute('visible', show);
+      }
+    }
+
+    target.addEventListener('targetFound', () => {
+      targetActive = true;
+      resetModels();
+      setButtonsVisible(true);
+      pill.textContent = count ? 'Catalogue found! Tap a virtual button' : 'Catalogue found!';
+      pill.style.background = '#16a34a';
+    });
+
+    target.addEventListener('targetLost', () => {
+      targetActive = false;
+      resetModels();
+      setButtonsVisible(false);
+      pill.textContent = 'Point camera at catalogue';
+      pill.style.background = 'rgba(15,23,42,0.88)';
+    });
+
+    for (let i = 0; i < count; i++) {
+      const hit = document.getElementById('vbtn-hit-' + i);
+      if (!hit) continue;
+      hit.addEventListener('click', () => {
+        if (!targetActive) return;
+        const nextIdx = activeIdx === i ? -1 : i;
+        activeIdx = nextIdx;
+        for (let j = 0; j < count; j++) {
+          const model = document.getElementById('model-' + j);
+          const btnHit = document.getElementById('vbtn-hit-' + j);
+          const isSelected = j === nextIdx;
+          if (model) model.setAttribute('visible', isSelected);
+          if (btnHit) btnHit.setAttribute('color', isSelected ? '#10b981' : '#f59e0b');
+        }
+        pill.textContent = nextIdx >= 0 ? ('Showing 3D: ' + labels[nextIdx]) : 'Tap a virtual button';
+        pill.style.background = nextIdx >= 0 ? '#059669' : '#16a34a';
+      });
+    }
+  <\/script>
+<\/body>
+<\/html>`;
+
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+      a.download = 'index.html';
+      a.click();
+    }
+  </script>
+</body>
+</html>

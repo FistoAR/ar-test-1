@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Foodiar – Mobile Catalogue AR</title>
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      overflow: hidden;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+    }
+
+    #status-pill {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.85);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid rgba(255,255,255,0.15);
+      white-space: nowrap;
+    }
+
+    /* Virtual Button Bar (appears when catalogue is scanned) */
+    #ar-ui {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      gap: 8px;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(10px);
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      max-width: 92vw;
+      overflow-x: auto;
+    }
+
+    .dish-btn {
+      background: #334155;
+      color: #f8fafc;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .dish-btn.active {
+      background: #f59e0b;
+      color: #0f172a;
+    }
+  </style>
+</head>
+<body>
+  <div id="status-pill">Point camera at your catalogue</div>
+
+  <!-- Virtual Buttons shown after catalogue scan -->
+  <div id="ar-ui">
+    <button class="dish-btn active" data-target="dish-dosa">Masala Dosa</button>
+    <button class="dish-btn" data-target="dish-biryani">Biryani Handi</button>
+    <button class="dish-btn" data-target="dish-coffee">Filter Coffee</button>
+  </div>
+
+  <!-- MindAR Scene -->
+  <a-scene
+    mindar-image="imageTargetSrc: ./targets.mind; uiScanning: yes;"
+    color-space="sRGB"
+    renderer="colorManagement: true, physicallyCorrectLights"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false"
+  >
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+    <!-- Anchored to Catalogue Page 1 (targetIndex: 0) -->
+    <a-entity id="menu-target" mindar-image-target="targetIndex: 0">
+      <a-light type="ambient" intensity="1.2"></a-light>
+      <a-light type="directional" position="1 2 2" intensity="1.5"></a-light>
+
+      <!-- 3D Masala Dosa -->
+      <a-entity id="dish-dosa" position="0 0 0.08" visible="true"
+        animation="property: rotation; to: 0 0 360; loop: true; dur: 9000; easing: linear">
+        <a-cylinder color="#16a34a" radius="0.32" height="0.02" rotation="90 0 0"></a-cylinder>
+        <a-cone color="#d97706" radius-bottom="0.1" radius-top="0.02" height="0.52" position="0 0 0.08" rotation="0 0 90"></a-cone>
+        <a-cylinder color="#fef3c7" radius="0.07" height="0.06" position="0.16 0.14 0.05" rotation="90 0 0"></a-cylinder>
+      </a-entity>
+
+      <!-- 3D Biryani Handi -->
+      <a-entity id="dish-biryani" position="0 0 0.08" visible="false"
+        animation="property: rotation; to: 0 0 360; loop: true; dur: 9000; easing: linear">
+        <a-sphere color="#9a3412" radius="0.22" scale="1 1 0.72" position="0 0 0.1"></a-sphere>
+        <a-torus color="#7c2d12" radius="0.16" radius-tubular="0.025" position="0 0 0.2"></a-torus>
+        <a-sphere color="#fbbf24" radius="0.15" scale="1 1 0.45" position="0 0 0.21"></a-sphere>
+      </a-entity>
+
+      <!-- 3D Filter Coffee -->
+      <a-entity id="dish-coffee" position="0 0 0.08" visible="false"
+        animation="property: rotation; to: 0 0 360; loop: true; dur: 9000; easing: linear">
+        <a-cylinder color="#d1d5db" radius="0.16" height="0.09" position="0 0 0.05" rotation="90 0 0"></a-cylinder>
+        <a-cylinder color="#e5e7eb" radius="0.1" height="0.2" position="0 0 0.14" rotation="90 0 0"></a-cylinder>
+        <a-cylinder color="#fef3c7" radius="0.095" height="0.02" position="0 0 0.24" rotation="90 0 0"></a-cylinder>
+      </a-entity>
+    </a-entity>
+  </a-scene>
+
+  <script>
+    const targetEl = document.getElementById('menu-target');
+    const uiBar = document.getElementById('ar-ui');
+    const statusPill = document.getElementById('status-pill');
+    const buttons = document.querySelectorAll('.dish-btn');
+    const dishes = ['dish-dosa', 'dish-biryani', 'dish-coffee'].map(id => document.getElementById(id));
+
+    targetEl.addEventListener('targetFound', () => {
+      uiBar.style.display = 'flex';
+      statusPill.textContent = 'Catalogue Locked ✓ Tap a dish';
+      statusPill.style.background = '#16a34a';
+    });
+
+    targetEl.addEventListener('targetLost', () => {
+      uiBar.style.display = 'none';
+      statusPill.textContent = 'Point camera at your catalogue';
+      statusPill.style.background = 'rgba(15, 23, 42, 0.85)';
+    });
+
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.target;
+        dishes.forEach(d => d.setAttribute('visible', d.id === targetId));
+        buttons.forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+  </script>
+</body>
+</html>
