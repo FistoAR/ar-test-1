@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Foodiar – Full MindAR Virtual Button Studio</title>
+  <link rel="icon" href="data:," />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1120;
+      --border: rgba(255,255,255,0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-hover: #fbbf24;
+      --success: #10b981;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    header {
+      height: 58px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      z-index: 30;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; }
+    .badge {
+      background: var(--accent); color: #0f172a; font-size: 10px; font-weight: 800;
+      padding: 2px 8px; border-radius: 999px; text-transform: uppercase;
+    }
+    .toolbar { display: flex; align-items: center; gap: 8px; }
+
+    .btn {
+      background: #334155; color: var(--text); border: 1px solid var(--border);
+      padding: 7px 13px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: 0.15s;
+    }
+    .btn:hover { background: #475569; }
+    .btn-primary { background: var(--accent); color: #0f172a; border-color: var(--accent); font-weight: 700; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-success { background: var(--success); color: #062b1f; border-color: var(--success); font-weight: 700; }
+    .btn-danger { background: rgba(239,68,68,0.15); color: #fca5a5; border-color: rgba(239,68,68,0.3); }
+
+    .mode-switch {
+      display: flex; background: var(--panel); padding: 3px; border-radius: 8px; border: 1px solid var(--border);
+    }
+    .mode-tab {
+      background: transparent; color: var(--muted); border: none; padding: 5px 12px;
+      border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .mode-tab.active { background: var(--accent); color: #0f172a; }
+
+    /* Workspace */
+    .workspace { flex: 1; display: flex; overflow: hidden; position: relative; }
+
+    /* Sidebars */
+    .sidebar {
+      width: 260px; background: var(--panel); border-right: 1px solid var(--border);
+      padding: 14px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto;
+    }
+    .inspector {
+      width: 260px; background: var(--panel); border-left: 1px solid var(--border);
+      padding: 14px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto;
+    }
+    .section-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--muted); margin-bottom: 8px;
+    }
+    .tpl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .tpl-btn {
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+      padding: 8px 6px; border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .tpl-btn:hover { border-color: var(--accent); }
+
+    .vbtn-list { display: flex; flex-direction: column; gap: 6px; }
+    .vbtn-item {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font-size: 12px; display: flex; justify-content: space-between; cursor: pointer;
+    }
+    .vbtn-item.active { border-color: var(--accent); background: rgba(245,158,11,0.14); }
+
+    /* Center Stage */
+    .stage { flex: 1; position: relative; background: #0b1120; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+
+    /* 2D Editor Stage */
+    #editor-view { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px; }
+    #catalogue-wrap { position: relative; display: inline-block; max-width: 100%; max-height: 100%; box-shadow: 0 20px 50px rgba(0,0,0,0.5); border-radius: 8px; overflow: hidden; }
+    #catalogue-img { display: block; max-width: 100%; max-height: 76vh; width: auto; height: auto; user-select: none; -webkit-user-drag: none; }
+    .hotspot-pin {
+      position: absolute; transform: translate(-50%, -50%);
+      background: rgba(245, 158, 11, 0.94); color: #0f172a;
+      border: 2px solid #fff; padding: 5px 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; cursor: grab; white-space: nowrap;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+      user-select: none; -webkit-user-select: none; touch-action: none;
+    }
+    .hotspot-pin.dragging { cursor: grabbing; z-index: 10; }
+    .hotspot-pin.active { background: var(--success); color: #062b1f; transform: translate(-50%, -50%) scale(1.1); }
+
+    /* 3D Preview Stage */
+    #preview-view { width: 100%; height: 100%; position: relative; display: none; }
+    #three-container { width: 100%; height: 100%; }
+    #floating-labels { position: absolute; inset: 0; pointer-events: none; }
+    .ar-vbtn-3d {
+      position: absolute; transform: translate(-50%, -50%); pointer-events: auto;
+      background: rgba(245,158,11,0.92); color: #0f172a; border: 2px solid #fff;
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 800;
+      cursor: grab; box-shadow: 0 4px 14px rgba(0,0,0,0.45); transition: 0.15s;
+      user-select: none; -webkit-user-select: none; touch-action: none; white-space: nowrap;
+    }
+    .ar-vbtn-3d.dragging { cursor: grabbing; transition: none; z-index: 10; }
+    .ar-vbtn-3d.active { background: var(--success); transform: translate(-50%, -50%) scale(1.1); }
+    .preview-pill {
+      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+      background: rgba(15,23,42,0.88); color: #fff; padding: 8px 16px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; border: 1px solid rgba(245,158,11,0.4);
+    }
+
+    /* Controls */
+    label.ctrl-label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 4px; }
+    input[type="text"], select {
+      width: 100%; background: var(--panel-2); border: 1px solid var(--border);
+      color: var(--text); padding: 7px 10px; border-radius: 6px; font-size: 12px; margin-bottom: 10px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); margin-bottom: 10px; }
+
+    /* Upload Gate */
+    #upload-overlay {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.94); backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: center; z-index: 50; padding: 20px;
+    }
+    .upload-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      max-width: 480px; width: 100%; padding: 28px; text-align: center;
+    }
+    .drop-zone {
+      display: block;
+      border: 2px dashed rgba(245,158,11,0.55); border-radius: 12px; padding: 28px 16px;
+      background: rgba(245,158,11,0.06); cursor: pointer; margin: 16px 0;
+    }
+    .drop-zone:hover { background: rgba(245,158,11,0.12); border-color: var(--accent); }
+    .file-input-hidden {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+
+    /* Export Modal */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.8); backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center; z-index: 60; padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      max-width: 460px; width: 100%; padding: 22px; display: flex; flex-direction: column; gap: 12px;
+    }
+    #qr-box { background: #fff; padding: 12px; border-radius: 10px; margin: 0 auto; }
+  </style>
+</head>
+<body>
+
+  <!-- 1. UPLOAD CATALOGUE GATE -->
+  <div id="upload-overlay">
+    <div class="upload-card">
+      <div style="font-size:38px; margin-bottom:6px;">🍽️</div>
+      <h1 style="font-size:22px; margin-bottom:6px;">Foodiar MindAR Full App</h1>
+      <p style="font-size:13px; color:var(--muted); line-height:1.5;">
+        Upload your catalogue image, place clickable <strong>Virtual Buttons</strong> on dishes, preview the <strong>3D AR models</strong> above the catalogue, and export your mobile MindAR + QR code.
+      </p>
+      <label class="drop-zone" id="drop-zone" for="file-init">
+        <div style="font-weight:700; color:var(--accent); margin-bottom:4px;">Click or Drag &amp; Drop Catalogue (.JPG / .PNG / .WEBP / .PDF)</div>
+        <div style="font-size:11px; color:var(--muted);">High-contrast printed catalogue works best</div>
+      </label>
+      <div id="upload-status" style="display:none; font-size:12px; margin:-6px 0 12px; padding:8px 10px; border-radius:8px; line-height:1.4;"></div>
+      <input class="file-input-hidden" type="file" id="file-init" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.svg,.pdf,application/pdf" />
+
+      <div class="section-title">Or start with a template</div>
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn" onclick="loadTemplate('south-indian')">South Indian</button>
+        <button class="btn" onclick="loadTemplate('biryani')">Royal Biryani</button>
+        <button class="btn" onclick="loadTemplate('cafe')">Modern Cafe</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header>
+    <div class="brand">
+      <span>Foodiar</span>
+      <span class="badge">Full MindAR App</span>
+    </div>
+
+    <div class="mode-switch">
+      <button class="mode-tab active" id="tab-edit" onclick="setMode('edit')">1. Place Buttons</button>
+      <button class="mode-tab" id="tab-preview" onclick="setMode('preview')">2. 3D Studio</button>
+    </div>
+
+    <div class="toolbar">
+      <label class="btn" for="file-bar">Change Catalogue</label>
+      <input class="file-input-hidden" type="file" id="file-bar" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.svg,.pdf,application/pdf" />
+      <button class="btn btn-primary" onclick="openExportModal()">3. Export MindAR &amp; QR</button>
+    </div>
+  </header>
+
+  <!-- WORKSPACE -->
+  <div class="workspace">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div>
+        <div class="section-title">Quick Templates</div>
+        <div class="tpl-grid">
+          <button class="tpl-btn" onclick="loadTemplate('south-indian')">South Indian</button>
+          <button class="tpl-btn" onclick="loadTemplate('biryani')">Royal Biryani</button>
+          <button class="tpl-btn" onclick="loadTemplate('cafe')">Modern Cafe</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Virtual Buttons (<span id="btn-count">0</span>)</div>
+        <button class="btn btn-primary" style="width:100%; justify-content:center; margin-bottom:10px;" onclick="addButtonAtCenter()">+ Add Virtual Button</button>
+        <div class="vbtn-list" id="vbtn-list"></div>
+      </div>
+    </aside>
+
+    <!-- Center Stage -->
+    <main class="stage">
+      <!-- 2D Catalogue Editor -->
+      <div id="editor-view">
+        <div id="catalogue-wrap">
+          <img id="catalogue-img" alt="Catalogue" />
+          <div id="pins-layer"></div>
+        </div>
+      </div>
+
+      <!-- 3D AR Preview -->
+      <div id="preview-view">
+        <div id="three-container"></div>
+        <div id="floating-labels"></div>
+        <div class="preview-pill" id="preview-status">Click any Virtual Button on the catalogue to view its 3D model above</div>
+      </div>
+    </main>
+
+    <!-- Right Inspector -->
+    <aside class="inspector">
+      <div class="section-title">Button &amp; 3D Inspector</div>
+      <div id="insp-empty" style="font-size:12px; color:var(--muted);">
+        Click on the catalogue image or press <strong>+ Add Virtual Button</strong>, then assign its 3D food model here.
+      </div>
+      <div id="insp-form" style="display:none;">
+        <label class="ctrl-label">Button Label</label>
+        <input type="text" id="inp-label" oninput="updateSelected()" />
+
+        <label class="ctrl-label">3D Food Model</label>
+        <select id="inp-model" onchange="updateSelected()">
+          <option value="dosa">Masala Dosa</option>
+          <option value="biryani">Biryani Handi</option>
+          <option value="coffee">Filter Coffee</option>
+          <option value="burger">Cheese Burger</option>
+          <option value="pizza">Margherita Pizza</option>
+          <option value="idli">Idli Sambar</option>
+        </select>
+
+        <label class="ctrl-label">3D Model Scale (<span id="val-scale">1.0</span>x)</label>
+        <input type="range" id="inp-scale" min="0.5" max="2.2" step="0.1" value="1.0" oninput="updateSelected()" />
+
+        <label class="ctrl-label">Button Position X (<span id="val-pos-x">50</span>%)</label>
+        <input type="range" id="inp-pos-x" min="4" max="96" step="1" value="50" oninput="updateSelectedPosition()" />
+
+        <label class="ctrl-label">Button Position Y (<span id="val-pos-y">50</span>%)</label>
+        <input type="range" id="inp-pos-y" min="4" max="96" step="1" value="50" oninput="updateSelectedPosition()" />
+
+        <div style="border-top:1px solid var(--border); margin:10px 0 12px; padding-top:10px;">
+          <div class="section-title" style="margin-bottom:8px;">3D Model Position</div>
+          <label class="ctrl-label">Model X (<span id="val-model-x">50</span>%)</label>
+          <input type="range" id="inp-model-x" min="0" max="100" step="1" value="50" oninput="updateSelectedModelPosition()" />
+
+          <label class="ctrl-label">Model Y (<span id="val-model-y">50</span>%)</label>
+          <input type="range" id="inp-model-y" min="0" max="100" step="1" value="50" oninput="updateSelectedModelPosition()" />
+
+          <label class="ctrl-label">Model Height Above Catalogue (<span id="val-model-h">0.00</span>)</label>
+          <input type="range" id="inp-model-h" min="0" max="1.2" step="0.05" value="0" oninput="updateSelectedModelPosition()" />
+
+          <button class="btn" style="width:100%; justify-content:center; margin-bottom:4px;" onclick="resetSelectedModelPosition()">Center Model on Button</button>
+        </div>
+
+        <button class="btn btn-danger" style="width:100%; justify-content:center;" onclick="deleteSelected()">Delete Button</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- EXPORT MODAL -->
+  <div class="modal-bg" id="export-modal">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 style="font-size:17px;">Export Mobile MindAR &amp; QR</h2>
+        <button class="btn" onclick="document.getElementById('export-modal').classList.remove('open')">✕</button>
+      </div>
+      <p style="font-size:12px; color:var(--muted); line-height:1.5;">
+        1. Download your custom <strong>index.html</strong> below (camera scans catalogue → shows <strong>only virtual buttons</strong> → tap a button to show its <strong>3D model</strong>).<br/>
+        2. Upload <strong>index.html</strong> + <strong>targets.mind</strong> together to <strong>Netlify Drop</strong> (or any HTTPS host).<br/>
+        3. Paste that live <strong>https://</strong> link below so mobile phones open the AR camera when scanning the QR:
+      </p>
+      <input type="text" id="qr-url-input" placeholder="https://your-app.netlify.app" oninput="renderQR(this.value)" />
+      <div id="qr-warning" style="display:none; font-size:11px; color:#fde68a; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.35); padding:8px 10px; border-radius:8px; line-height:1.4;"></div>
+      <div id="qr-box"></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn" onclick="document.getElementById('export-modal').classList.remove('open')">Close</button>
+        <button class="btn btn-success" onclick="downloadMindAR()">Download MindAR index.html</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- STATE ----------
+    let catalogueDataUrl = '';
+    let catalogueAspect = 1.42;
+    let buttons = [];
+    let selectedId = null;
+    let nextId = 1;
+    let currentMode = 'edit';
+    let activePreviewBtnId = null;
+
+    const catalogueImg = document.getElementById('catalogue-img');
+    const pinsLayer = document.getElementById('pins-layer');
+    const vbtnList = document.getElementById('vbtn-list');
+
+    // ---------- TEMPLATES ----------
+    function createTemplateDataUrl(type) {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 720;
+      const ctx = c.getContext('2d');
+      const themes = {
+        'south-indian': { bg: '#fffbeb', accent: '#b45309', dark: false, title: 'SOUTH INDIAN MENU', items: [['Masala Dosa', '₹90'], ['Idli Sambar', '₹60'], ['Filter Coffee', '₹40']] },
+        'biryani': { bg: '#1e1b4b', accent: '#f59e0b', dark: true, title: 'ROYAL BIRYANI', items: [['Biryani Handi', '₹240'], ['Masala Dosa', '₹120'], ['Filter Coffee', '₹50']] },
+        'cafe': { bg: '#f8fafc', accent: '#0f172a', dark: false, title: 'MODERN CAFE', items: [['Cheese Burger', '₹180'], ['Margherita Pizza', '₹260'], ['Filter Coffee', '₹120']] }
+      };
+      const t = themes[type] || themes['south-indian'];
+      ctx.fillStyle = t.bg; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.strokeStyle = t.accent; ctx.lineWidth = 14; ctx.strokeRect(24, 24, c.width - 48, c.height - 48);
+      ctx.fillStyle = t.accent; ctx.font = 'bold 54px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(t.title, c.width / 2, 130);
+      t.items.forEach((item, i) => {
+        const y = 270 + i * 130;
+        ctx.fillStyle = t.dark ? '#f8fafc' : '#1e293b'; ctx.font = 'bold 40px system-ui, sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText(item[0], 110, y);
+        ctx.fillStyle = t.accent; ctx.textAlign = 'right'; ctx.fillText(item[1], c.width - 110, y);
+      });
+      return c.toDataURL('image/png');
+    }
+
+    function loadTemplate(type) {
+      setCatalogueImage(createTemplateDataUrl(type));
+      if (buttons.length === 0) {
+        buttons = [
+          { id: nextId++, label: 'Masala Dosa', model: 'dosa', x: 0.72, y: 0.36, scale: 1.0 },
+          { id: nextId++, label: 'Biryani Handi', model: 'biryani', x: 0.72, y: 0.54, scale: 1.0 },
+          { id: nextId++, label: 'Filter Coffee', model: 'coffee', x: 0.72, y: 0.72, scale: 1.0 }
+        ];
+        selectedId = buttons[0].id;
+      }
+      renderEditor();
+      if (currentMode === 'preview') syncThreeStudio();
+    }
+
+    let currentBlobUrl = null;
+    const uploadStatus = document.getElementById('upload-status');
+    const uploadOverlay = document.getElementById('upload-overlay');
+
+    // Surface unexpected runtime errors visibly inside the upload card
+    window.addEventListener('error', (e) => {
+      if (uploadOverlay && uploadOverlay.style.display !== 'none' && e && e.message) {
+        setUploadStatus(`Error: ${e.message}`, 'error');
+      }
+    });
+
+    function setUploadStatus(message, type = 'info') {
+      if (!message) {
+        uploadStatus.style.display = 'none';
+        uploadStatus.textContent = '';
+        return;
+      }
+      uploadStatus.style.display = 'block';
+      uploadStatus.textContent = message;
+      if (type === 'error') {
+        uploadStatus.style.background = 'rgba(239,68,68,0.16)';
+        uploadStatus.style.color = '#fca5a5';
+        uploadStatus.style.border = '1px solid rgba(239,68,68,0.35)';
+      } else {
+        uploadStatus.style.background = 'rgba(245,158,11,0.14)';
+        uploadStatus.style.color = '#fde68a';
+        uploadStatus.style.border = '1px solid rgba(245,158,11,0.35)';
+      }
+    }
+
+    function setCatalogueImage(src, isBlob = false, openStudio = false, fallbackFn = null) {
+      let finished = false;
+      const previousBlobUrl = currentBlobUrl;
+
+      const onSuccess = () => {
+        if (finished) return;
+        if (!catalogueImg.naturalWidth || !catalogueImg.naturalHeight) {
+          onFailure('The uploaded file loaded with invalid dimensions. Please try a JPG or PNG image.');
+          return;
+        }
+        finished = true;
+        catalogueDataUrl = src;
+        currentBlobUrl = isBlob ? src : null;
+        if (previousBlobUrl && previousBlobUrl !== currentBlobUrl) {
+          URL.revokeObjectURL(previousBlobUrl);
+        }
+        catalogueAspect = catalogueImg.naturalWidth / catalogueImg.naturalHeight;
+        uploadOverlay.style.setProperty('display', 'none', 'important');
+        setUploadStatus('');
+        renderEditor();
+        if (openStudio || currentMode === 'preview') {
+          setMode('preview');
+        }
+      };
+
+      const onFailure = (msg) => {
+        if (finished) return;
+        finished = true;
+        if (isBlob) URL.revokeObjectURL(src);
+        if (fallbackFn) {
+          fallbackFn();
+          return;
+        }
+        const errorText = msg || 'Could not open this image. If it is HEIC/TIFF/corrupted, please export it as JPG or PNG and try again.';
+        setUploadStatus(errorText, 'error');
+        if (uploadOverlay.style.display === 'none') {
+          alert(errorText);
+        }
+      };
+
+      catalogueImg.onload = onSuccess;
+      catalogueImg.onerror = () => onFailure();
+      catalogueImg.src = src;
+
+      // Handle cached / synchronously decoded images where onload may not re-fire
+      if (catalogueImg.complete && catalogueImg.naturalWidth > 0 && catalogueImg.src === src) {
+        onSuccess();
+      }
+    }
+
+    function isImageFile(file) {
+      if (file.type && file.type.startsWith('image/')) return true;
+      return /\.(jpe?g|png|webp|gif|bmp|svg|avif)$/i.test(file.name || '');
+    }
+
+    function isPdfFile(file) {
+      return file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+    }
+
+    function loadScriptOnce(src) {
+      return new Promise((resolve, reject) => {
+        const existing = document.querySelector(`script[src="${src}"]`);
+        if (existing) {
+          if (existing.dataset.loaded === 'true') return resolve();
+          existing.addEventListener('load', resolve, { once: true });
+          existing.addEventListener('error', reject, { once: true });
+          return;
+        }
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = () => { s.dataset.loaded = 'true'; resolve(); };
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+
+    async function renderPdfFirstPage(file) {
+      setUploadStatus('Opening PDF catalogue (page 1)...');
+      try {
+        await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+        if (!window.pdfjsLib) throw new Error('PDF viewer failed to load.');
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        const data = await file.arrayBuffer();
+        const pdf = await window.pdfjsLib.getDocument({ data }).promise;
+        const page = await pdf.getPage(1);
+        const baseViewport = page.getViewport({ scale: 1 });
+        const scale = Math.min(2.0, 1800 / Math.max(baseViewport.width, baseViewport.height));
+        const viewport = page.getViewport({ scale });
+        const canvas = document.createElement('canvas');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+        setCatalogueImage(canvas.toDataURL('image/png'), false, true);
+      } catch (err) {
+        console.error('PDF upload failed:', err);
+        const msg = 'Could not open this PDF directly (check internet connection or convert page 1 to JPG/PNG and upload).';
+        setUploadStatus(msg, 'error');
+        if (uploadOverlay.style.display === 'none') alert(msg);
+      }
+    }
+
+    // ---------- FILE UPLOAD (CLICK + DRAG & DROP) ----------
+    function handleUpload(file) {
+      if (!file) return;
+
+      if (isPdfFile(file)) {
+        renderPdfFirstPage(file);
+        return;
+      }
+
+      if (!isImageFile(file)) {
+        const msg = /\.mind$/i.test(file.name || '')
+          ? 'That is a compiled targets.mind file. Upload your JPG, PNG, WEBP, or PDF catalogue image here; keep targets.mind for hosting.'
+          : 'Please upload a valid JPG, PNG, WEBP, or PDF catalogue file.';
+        setUploadStatus(msg, 'error');
+        if (uploadOverlay.style.display === 'none') alert(msg);
+        return;
+      }
+
+      setUploadStatus(`Opening "${file.name}"...`);
+
+      const readAsDataUrlFallback = () => {
+        const reader = new FileReader();
+        reader.onload = (e) => setCatalogueImage(e.target.result, false, true);
+        reader.onerror = () => {
+          const msg = 'Failed to read the selected file. Please try again with a JPG or PNG image.';
+          setUploadStatus(msg, 'error');
+          if (uploadOverlay.style.display === 'none') alert(msg);
+        };
+        reader.readAsDataURL(file);
+      };
+
+      // Use ObjectURL for fast, low-memory loading of large catalogue images, with DataURL fallback
+      try {
+        const blobUrl = URL.createObjectURL(file);
+        setCatalogueImage(blobUrl, true, true, readAsDataUrlFallback);
+      } catch (err) {
+        readAsDataUrlFallback();
+      }
+    }
+
+    ['file-init', 'file-bar'].forEach(id => {
+      const inputEl = document.getElementById(id);
+      inputEl.addEventListener('click', () => {
+        inputEl.value = '';
+      });
+      inputEl.addEventListener('change', (e) => {
+        const files = e.target && e.target.files;
+        if (!files || !files.length) return;
+        handleUpload(files[0]);
+      });
+    });
+
+    const dz = document.getElementById('drop-zone');
+    ['dragenter', 'dragover'].forEach(evt => dz.addEventListener(evt, e => { e.preventDefault(); dz.style.background = 'rgba(245,158,11,0.18)'; }));
+    ['dragleave', 'drop'].forEach(evt => dz.addEventListener(evt, e => { e.preventDefault(); dz.style.background = 'rgba(245,158,11,0.06)'; }));
+    dz.addEventListener('drop', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      const files = e.dataTransfer && e.dataTransfer.files;
+      if (files && files.length) {
+        handleUpload(files[0]);
+      } else {
+        setUploadStatus('Please drop a local JPG, PNG, WEBP, or PDF file from your computer.', 'error');
+      }
+    });
+
+    // Prevent browser from navigating away if dropped outside the dashed box
+    window.addEventListener('dragover', e => e.preventDefault());
+    window.addEventListener('drop', e => {
+      e.preventDefault();
+      const files = e.dataTransfer && e.dataTransfer.files;
+      if (files && files.length) {
+        handleUpload(files[0]);
+      }
+    });
+
+    // ---------- 2D EDITOR: ADD & DRAG VIRTUAL BUTTONS ----------
+    catalogueImg.addEventListener('click', (e) => {
+      const rect = catalogueImg.getBoundingClientRect();
+      const x = Math.min(0.95, Math.max(0.05, (e.clientX - rect.left) / rect.width));
+      const y = Math.min(0.95, Math.max(0.05, (e.clientY - rect.top) / rect.height));
+      const b = { id: nextId++, label: `Dish ${buttons.length + 1}`, model: 'dosa', x, y, scale: 1.0 };
+      buttons.push(b);
+      selectedId = b.id;
+      renderEditor();
+    });
+
+    function addButtonAtCenter() {
+      const b = { id: nextId++, label: `Dish ${buttons.length + 1}`, model: 'biryani', x: 0.5, y: 0.5, scale: 1.0 };
+      buttons.push(b);
+      selectedId = b.id;
+      activePreviewBtnId = b.id;
+      renderEditor();
+      if (currentMode === 'preview') syncThreeStudio();
+    }
+
+    function selectButton(id) {
+      selectedId = id;
+      renderEditor();
+      if (currentMode === 'preview') {
+        const b = buttons.find(x => x.id === id);
+        if (b && activeFoodGroup) show3DAboveButton(b, catalogueWorldW, catalogueWorldH);
+      }
+    }
+
+    const CATALOGUE_SURFACE_Y = 0.02;
+
+    function getModelPos(b) {
+      return {
+        x: (typeof b.mx === 'number') ? b.mx : b.x,
+        y: (typeof b.my === 'number') ? b.my : b.y,
+        h: (typeof b.mh === 'number') ? Math.max(0, b.mh) : 0
+      };
+    }
+
+    function applyActiveModelTransform(b) {
+      if (!b || currentMode !== 'preview' || activePreviewBtnId !== b.id) return;
+      if (!activeFoodGroup || !activeFoodGroup.children[0]) return;
+      const mp = getModelPos(b);
+      activeFoodGroup.children[0].position.set(
+        (mp.x - 0.5) * catalogueWorldW,
+        CATALOGUE_SURFACE_Y + mp.h,
+        (mp.y - 0.5) * catalogueWorldH
+      );
+    }
+
+    function syncInspector() {
+      const sel = buttons.find(b => b.id === selectedId);
+      document.getElementById('insp-empty').style.display = sel ? 'none' : 'block';
+      document.getElementById('insp-form').style.display = sel ? 'block' : 'none';
+      if (sel) {
+        document.getElementById('inp-label').value = sel.label;
+        document.getElementById('inp-model').value = sel.model;
+        document.getElementById('inp-scale').value = sel.scale;
+        document.getElementById('val-scale').textContent = sel.scale.toFixed(1);
+        const px = Math.round(sel.x * 100);
+        const py = Math.round(sel.y * 100);
+        document.getElementById('inp-pos-x').value = px;
+        document.getElementById('inp-pos-y').value = py;
+        document.getElementById('val-pos-x').textContent = px;
+        document.getElementById('val-pos-y').textContent = py;
+        const mp = getModelPos(sel);
+        const mx = Math.round(mp.x * 100);
+        const my = Math.round(mp.y * 100);
+        document.getElementById('inp-model-x').value = mx;
+        document.getElementById('inp-model-y').value = my;
+        document.getElementById('inp-model-h').value = mp.h.toFixed(2);
+        document.getElementById('val-model-x').textContent = mx;
+        document.getElementById('val-model-y').textContent = my;
+        document.getElementById('val-model-h').textContent = mp.h.toFixed(2);
+      }
+    }
+
+    function updateActivePinVisuals() {
+      document.querySelectorAll('.hotspot-pin').forEach(el => {
+        el.classList.toggle('active', Number(el.dataset.id) === selectedId);
+      });
+      document.querySelectorAll('.vbtn-item').forEach(el => {
+        el.classList.toggle('active', Number(el.dataset.id) === selectedId);
+      });
+      syncInspector();
+    }
+
+    function renderEditor() {
+      document.getElementById('btn-count').textContent = buttons.length;
+      pinsLayer.innerHTML = '';
+      buttons.forEach(b => {
+        const pin = document.createElement('div');
+        pin.className = 'hotspot-pin' + (b.id === selectedId ? ' active' : '');
+        pin.dataset.id = b.id;
+        pin.style.left = (b.x * 100) + '%';
+        pin.style.top = (b.y * 100) + '%';
+        pin.textContent = b.label;
+        pin.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          selectedId = b.id;
+          updateActivePinVisuals();
+          pin.classList.add('dragging');
+          if (pin.setPointerCapture) pin.setPointerCapture(e.pointerId);
+
+          const rect = catalogueImg.getBoundingClientRect();
+          const onMove = (ev) => {
+            if (!rect.width || !rect.height) return;
+            b.x = Math.min(0.96, Math.max(0.04, (ev.clientX - rect.left) / rect.width));
+            b.y = Math.min(0.96, Math.max(0.04, (ev.clientY - rect.top) / rect.height));
+            pin.style.left = (b.x * 100) + '%';
+            pin.style.top = (b.y * 100) + '%';
+            const px = Math.round(b.x * 100);
+            const py = Math.round(b.y * 100);
+            document.getElementById('inp-pos-x').value = px;
+            document.getElementById('inp-pos-y').value = py;
+            document.getElementById('val-pos-x').textContent = px;
+            document.getElementById('val-pos-y').textContent = py;
+          };
+          const onUp = (ev) => {
+            pin.classList.remove('dragging');
+            if (pin.releasePointerCapture) {
+              try { pin.releasePointerCapture(ev.pointerId); } catch (_) {}
+            }
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+          };
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+          window.addEventListener('pointercancel', onUp);
+        }, true);
+        pinsLayer.appendChild(pin);
+      });
+
+      vbtnList.innerHTML = buttons.map(b => `
+        <div class="vbtn-item ${b.id === selectedId ? 'active' : ''}" data-id="${b.id}" onclick="selectButton(${b.id})">
+          <span>${b.label}</span><span style="color:var(--muted); font-size:11px;">${b.model}</span>
+        </div>
+      `).join('');
+
+      syncInspector();
+    }
+
+    function updateSelectedPosition() {
+      const sel = buttons.find(b => b.id === selectedId);
+      if (!sel) return;
+      const px = parseFloat(document.getElementById('inp-pos-x').value);
+      const py = parseFloat(document.getElementById('inp-pos-y').value);
+      sel.x = Math.min(0.96, Math.max(0.04, px / 100));
+      sel.y = Math.min(0.96, Math.max(0.04, py / 100));
+      document.getElementById('val-pos-x').textContent = Math.round(sel.x * 100);
+      document.getElementById('val-pos-y').textContent = Math.round(sel.y * 100);
+      const pin = pinsLayer.querySelector(`.hotspot-pin[data-id="${sel.id}"]`);
+      if (pin) {
+        pin.style.left = (sel.x * 100) + '%';
+        pin.style.top = (sel.y * 100) + '%';
+      }
+      if (currentMode === 'preview' && activePreviewBtnId === sel.id) {
+        applyActiveModelTransform(sel);
+      }
+      syncInspector();
+    }
+
+    function updateSelectedModelPosition() {
+      const sel = buttons.find(b => b.id === selectedId);
+      if (!sel) return;
+      sel.mx = Math.min(1.0, Math.max(0.0, parseFloat(document.getElementById('inp-model-x').value) / 100));
+      sel.my = Math.min(1.0, Math.max(0.0, parseFloat(document.getElementById('inp-model-y').value) / 100));
+      sel.mh = Math.min(1.2, Math.max(0, parseFloat(document.getElementById('inp-model-h').value) || 0));
+      document.getElementById('val-model-x').textContent = Math.round(sel.mx * 100);
+      document.getElementById('val-model-y').textContent = Math.round(sel.my * 100);
+      document.getElementById('val-model-h').textContent = sel.mh.toFixed(2);
+      applyActiveModelTransform(sel);
+    }
+
+    function resetSelectedModelPosition() {
+      const sel = buttons.find(b => b.id === selectedId);
+      if (!sel) return;
+      delete sel.mx;
+      delete sel.my;
+      sel.mh = 0;
+      syncInspector();
+      applyActiveModelTransform(sel);
+    }
+
+    function updateSelected() {
+      const sel = buttons.find(b => b.id === selectedId);
+      if (!sel) return;
+      sel.label = document.getElementById('inp-label').value || 'Dish';
+      sel.model = document.getElementById('inp-model').value;
+      sel.scale = parseFloat(document.getElementById('inp-scale').value);
+      document.getElementById('val-scale').textContent = sel.scale.toFixed(1);
+      renderEditor();
+      if (currentMode === 'preview') syncThreeStudio();
+    }
+
+    function deleteSelected() {
+      buttons = buttons.filter(b => b.id !== selectedId);
+      selectedId = buttons.length ? buttons[0].id : null;
+      if (!buttons.some(b => b.id === activePreviewBtnId)) activePreviewBtnId = selectedId;
+      renderEditor();
+      if (currentMode === 'preview') syncThreeStudio();
+    }
+
+    // ---------- MODE SWITCH ----------
+    function setMode(mode) {
+      currentMode = mode;
+      document.getElementById('tab-edit').classList.toggle('active', mode === 'edit');
+      document.getElementById('tab-preview').classList.toggle('active', mode === 'preview');
+      document.getElementById('editor-view').style.display = mode === 'edit' ? 'flex' : 'none';
+      document.getElementById('preview-view').style.display = mode === 'preview' ? 'block' : 'none';
+      if (mode === 'preview') initThreePreview();
+    }
+
+    // ---------- 3D STUDIO (THREE.JS) ----------
+    let scene, camera, renderer, controls, cardMesh, activeFoodGroup, animId;
+    let catalogueWorldW = 4.26, catalogueWorldH = 3.0;
+
+    function buildFoodMesh(type) {
+      const g = new THREE.Group();
+      const m = (c, r = 0.5) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+      if (type === 'dosa') {
+        g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.4, 0.04, 24), m(0x16a34a)));
+        const d = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.7, 20), m(0xd97706));
+        d.rotation.z = Math.PI / 2; d.position.y = 0.14; g.add(d);
+        const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.08, 0.1, 16), m(0xfef3c7));
+        bowl.position.set(0.22, 0.07, 0.22); g.add(bowl);
+      } else if (type === 'biryani') {
+        const pot = new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 16), m(0x9a3412));
+        pot.scale.y = 0.7; pot.position.y = 0.16; g.add(pot);
+        const rice = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 12), m(0xfbbf24));
+        rice.scale.y = 0.45; rice.position.y = 0.31; g.add(rice);
+      } else if (type === 'coffee') {
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.1, 0.28, 20), m(0xe5e7eb, 0.2));
+        cup.position.y = 0.16; g.add(cup);
+        const foam = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.02, 20), m(0xfef3c7));
+        foam.position.y = 0.3; g.add(foam);
+      } else if (type === 'burger') {
+        const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.24, 0.08, 20), m(0xd97706)); b1.position.y = 0.04; g.add(b1);
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.08, 20), m(0x78350f)); p.position.y = 0.12; g.add(p);
+        const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.25, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), m(0xd97706)); b2.position.y = 0.16; g.add(b2);
+      } else if (type === 'pizza') {
+        const cr = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.05, 24), m(0xd97706)); cr.position.y = 0.03; g.add(cr);
+        const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.055, 24), m(0xfde047)); ch.position.y = 0.032; g.add(ch);
+      } else {
+        const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.38, 0.04, 24), m(0xe2e8f0)); g.add(pl);
+        const i1 = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), m(0xffffff)); i1.scale.y = 0.45; i1.position.set(-0.14, 0.08, 0); g.add(i1);
+        const i2 = i1.clone(); i2.position.set(0.14, 0.08, -0.04); g.add(i2);
+      }
+      // Normalize every model so its base sits flush at local y = 0 (directly on top of the catalogue)
+      const box = new THREE.Box3().setFromObject(g);
+      if (isFinite(box.min.y)) {
+        g.children.forEach(child => { child.position.y -= box.min.y; });
+      }
+      return g;
+    }
+
+    function projectClientToCatalogue(clientX, clientY) {
+      if (!camera || !cardMesh || !renderer || typeof THREE === 'undefined') return null;
+      const rect = renderer.domElement.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      const ndc = new THREE.Vector2(
+        ((clientX - rect.left) / rect.width) * 2 - 1,
+        -((clientY - rect.top) / rect.height) * 2 + 1
+      );
+      const raycaster = new THREE.Raycaster();
+      raycaster.setFromCamera(ndc, camera);
+      const hits = raycaster.intersectObject(cardMesh, false);
+      if (!hits.length) return null;
+      const pt = hits[0].point;
+      return {
+        x: Math.min(0.96, Math.max(0.04, pt.x / catalogueWorldW + 0.5)),
+        y: Math.min(0.96, Math.max(0.04, pt.z / catalogueWorldH + 0.5))
+      };
+    }
+
+    function syncThreeStudio() {
+      const labelsEl = document.getElementById('floating-labels');
+      const statusEl = document.getElementById('preview-status');
+      if (!labelsEl || !activeFoodGroup) return;
+
+      labelsEl.innerHTML = '';
+      buttons.forEach(b => {
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'ar-vbtn-3d' + (b.id === activePreviewBtnId ? ' active' : '');
+        el.textContent = b.label;
+        el.dataset.id = b.id;
+        el.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const startX = e.clientX;
+          const startY = e.clientY;
+          let moved = false;
+          el.classList.add('dragging');
+          if (controls) controls.enabled = false;
+          if (el.setPointerCapture) el.setPointerCapture(e.pointerId);
+
+          show3DAboveButton(b, catalogueWorldW, catalogueWorldH);
+
+          const onMove = (ev) => {
+            if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 3) moved = true;
+            const pos = projectClientToCatalogue(ev.clientX, ev.clientY);
+            if (!pos) return;
+            b.x = pos.x;
+            b.y = pos.y;
+            if (activeFoodGroup && activeFoodGroup.children[0]) {
+              applyActiveModelTransform(b);
+            }
+            const pin = pinsLayer.querySelector(`.hotspot-pin[data-id="${b.id}"]`);
+            if (pin) {
+              pin.style.left = (b.x * 100) + '%';
+              pin.style.top = (b.y * 100) + '%';
+            }
+            syncInspector();
+          };
+          const onUp = (ev) => {
+            el.classList.remove('dragging');
+            if (controls) controls.enabled = true;
+            if (el.releasePointerCapture) {
+              try { el.releasePointerCapture(ev.pointerId); } catch (_) {}
+            }
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+            if (moved) {
+              statusEl.textContent = `Moved "${b.label}" to X ${Math.round(b.x * 100)}%, Y ${Math.round(b.y * 100)}%`;
+            }
+          };
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+          window.addEventListener('pointercancel', onUp);
+        }, true);
+        labelsEl.appendChild(el);
+      });
+
+      const activeBtn = buttons.find(b => b.id === activePreviewBtnId) || buttons.find(b => b.id === selectedId);
+      if (activeBtn) {
+        show3DAboveButton(activeBtn, catalogueWorldW, catalogueWorldH);
+      } else {
+        while (activeFoodGroup.children.length) activeFoodGroup.remove(activeFoodGroup.children[0]);
+        activePreviewBtnId = null;
+        statusEl.textContent = buttons.length
+          ? 'Drag any Virtual Button to reposition it, or click to view its 3D model above'
+          : '3D Studio ready — click + Add Virtual Button or Place Buttons to add 3D dishes';
+      }
+    }
+
+    function handleThreeResize() {
+      if (currentMode !== 'preview' || !renderer || !camera) return;
+      const box = document.getElementById('three-container');
+      const width = box.clientWidth || box.parentElement.clientWidth || 800;
+      const height = box.clientHeight || box.parentElement.clientHeight || 500;
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height);
+    }
+
+    window.addEventListener('resize', handleThreeResize);
+
+    function initThreePreview() {
+      const box = document.getElementById('three-container');
+      const labelsEl = document.getElementById('floating-labels');
+      const statusEl = document.getElementById('preview-status');
+      box.innerHTML = ''; labelsEl.innerHTML = '';
+      if (animId) cancelAnimationFrame(animId);
+
+      if (typeof THREE === 'undefined' || typeof THREE.OrbitControls === 'undefined') {
+        statusEl.textContent = '3D Studio library failed to load. Check your internet connection and reload.';
+        return;
+      }
+
+      const width = box.clientWidth || box.parentElement.clientWidth || 800;
+      const height = box.clientHeight || box.parentElement.clientHeight || 500;
+
+      try {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0b1120);
+        camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+        camera.position.set(0, 3.8, 3.8);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(width, height);
+        box.appendChild(renderer.domElement);
+
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+
+        scene.add(new THREE.GridHelper(12, 24, 0x334155, 0x1e293b));
+        scene.add(new THREE.AmbientLight(0xffffff, 1.0));
+        const dl = new THREE.DirectionalLight(0xffffff, 0.9); dl.position.set(4, 8, 5); scene.add(dl);
+
+        catalogueWorldH = 3.0;
+        catalogueWorldW = catalogueWorldH * catalogueAspect;
+        const tex = new THREE.Texture(catalogueImg);
+        tex.minFilter = THREE.LinearFilter;
+        tex.generateMipmaps = false;
+        tex.needsUpdate = true;
+        cardMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(catalogueWorldW, catalogueWorldH),
+          new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, side: THREE.DoubleSide })
+        );
+        cardMesh.rotation.x = -Math.PI / 2;
+        cardMesh.position.y = 0.015;
+        scene.add(cardMesh);
+
+        activeFoodGroup = new THREE.Group();
+        scene.add(activeFoodGroup);
+
+        // Allow direct dragging of the active 3D model across the catalogue plane
+        let isDraggingModel = false;
+        const modelRaycaster = new THREE.Raycaster();
+        const modelPointerNdc = new THREE.Vector2();
+        const modelHitPoint = new THREE.Vector3();
+
+        const getNdcFromEvent = (ev) => {
+          const rect = renderer.domElement.getBoundingClientRect();
+          if (!rect.width || !rect.height) return false;
+          modelPointerNdc.set(
+            ((ev.clientX - rect.left) / rect.width) * 2 - 1,
+            -((ev.clientY - rect.top) / rect.height) * 2 + 1
+          );
+          return true;
+        };
+
+        renderer.domElement.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0 || !activeFoodGroup.children.length) return;
+          if (!getNdcFromEvent(e)) return;
+          modelRaycaster.setFromCamera(modelPointerNdc, camera);
+          const hits = modelRaycaster.intersectObjects(activeFoodGroup.children, true);
+          if (!hits.length) return;
+          const activeBtn = buttons.find(x => x.id === activePreviewBtnId);
+          if (!activeBtn) return;
+
+          e.preventDefault();
+          e.stopPropagation();
+          e.stopImmediatePropagation();
+          isDraggingModel = true;
+          controls.enabled = false;
+          selectedId = activeBtn.id;
+          renderer.domElement.style.cursor = 'grabbing';
+          if (renderer.domElement.setPointerCapture) {
+            renderer.domElement.setPointerCapture(e.pointerId);
+          }
+
+          const mp = getModelPos(activeBtn);
+          const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(CATALOGUE_SURFACE_Y + mp.h));
+
+          const onMove = (ev) => {
+            if (!isDraggingModel || !getNdcFromEvent(ev)) return;
+            modelRaycaster.setFromCamera(modelPointerNdc, camera);
+            if (!modelRaycaster.ray.intersectPlane(dragPlane, modelHitPoint)) return;
+            activeBtn.mx = Math.min(1.0, Math.max(0.0, modelHitPoint.x / catalogueWorldW + 0.5));
+            activeBtn.my = Math.min(1.0, Math.max(0.0, modelHitPoint.z / catalogueWorldH + 0.5));
+            activeBtn.mh = mp.h;
+            applyActiveModelTransform(activeBtn);
+            syncInspector();
+          };
+
+          const onUp = (ev) => {
+            isDraggingModel = false;
+            controls.enabled = true;
+            renderer.domElement.style.cursor = '';
+            if (renderer.domElement.releasePointerCapture) {
+              try { renderer.domElement.releasePointerCapture(ev.pointerId); } catch (_) {}
+            }
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+            const cur = getModelPos(activeBtn);
+            statusEl.textContent = `Moved 3D model "${activeBtn.label}" to X ${Math.round(cur.x * 100)}%, Y ${Math.round(cur.y * 100)}%`;
+          };
+
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+          window.addEventListener('pointercancel', onUp);
+        }, true);
+
+        renderer.domElement.addEventListener('pointermove', (e) => {
+          if (isDraggingModel || !activeFoodGroup.children.length) return;
+          if (!getNdcFromEvent(e)) return;
+          modelRaycaster.setFromCamera(modelPointerNdc, camera);
+          const hits = modelRaycaster.intersectObjects(activeFoodGroup.children, true);
+          renderer.domElement.style.cursor = hits.length ? 'grab' : '';
+        });
+
+        syncThreeStudio();
+
+        const v = new THREE.Vector3();
+        const loop = () => {
+          animId = requestAnimationFrame(loop);
+          controls.update();
+          if (activeFoodGroup.children[0]) activeFoodGroup.children[0].rotation.y += 0.015;
+          renderer.render(scene, camera);
+
+          const cw = box.clientWidth || width;
+          const ch = box.clientHeight || height;
+          // Project virtual buttons onto 3D catalogue surface
+          Array.from(labelsEl.children).forEach(el => {
+            const b = buttons.find(x => x.id === Number(el.dataset.id));
+            if (!b) return;
+            v.set((b.x - 0.5) * catalogueWorldW, 0.06, (b.y - 0.5) * catalogueWorldH).project(camera);
+            el.style.left = ((v.x * 0.5 + 0.5) * cw) + 'px';
+            el.style.top = ((-v.y * 0.5 + 0.5) * ch) + 'px';
+          });
+        };
+        loop();
+      } catch (err) {
+        console.error('3D Studio init failed:', err);
+        statusEl.textContent = `3D Studio failed to start: ${err.message || 'WebGL error'}`;
+      }
+    }
+
+    function show3DAboveButton(b, w, h) {
+      activePreviewBtnId = b.id;
+      selectedId = b.id;
+      renderEditor();
+      while (activeFoodGroup.children.length) activeFoodGroup.remove(activeFoodGroup.children[0]);
+      const mesh = buildFoodMesh(b.model);
+      const mp = getModelPos(b);
+      mesh.scale.set(b.scale, b.scale, b.scale);
+      mesh.position.set((mp.x - 0.5) * w, CATALOGUE_SURFACE_Y + mp.h, (mp.y - 0.5) * h);
+      activeFoodGroup.add(mesh);
+      document.querySelectorAll('.ar-vbtn-3d').forEach(el => el.classList.toggle('active', Number(el.dataset.id) === b.id));
+      document.getElementById('preview-status').textContent = `Showing 3D: ${b.label} — drag the button or the 3D model to reposition`;
+    }
+
+    // ---------- EXPORT MOBILE MINDAR HTML & QR ----------
+    function updateQrWarning(url) {
+      const warn = document.getElementById('qr-warning');
+      if (!warn) return;
+      const val = (url || '').trim();
+      const isLocal = /^file:\/\//i.test(val) || /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:|\/|$)/i.test(val);
+      if (!val || isLocal) {
+        warn.style.display = 'block';
+        warn.textContent = 'Note: Phones cannot open localhost / 127.0.0.1 / file:// links (and the editor studio is not the mobile camera). Host your downloaded index.html + targets.mind on HTTPS (e.g. Netlify Drop) and paste that URL here.';
+      } else if (!/^https:\/\//i.test(val)) {
+        warn.style.display = 'block';
+        warn.textContent = 'Mobile cameras require an https:// link to open the webcam for MindAR.';
+      } else {
+        warn.style.display = 'none';
+        warn.textContent = '';
+      }
+    }
+
+    function renderQR(url) {
+      const qrBox = document.getElementById('qr-box');
+      const targetUrl = (url || '').trim();
+      updateQrWarning(targetUrl);
+      qrBox.innerHTML = '';
+      if (typeof QRCode === 'undefined') {
+        qrBox.style.color = '#0f172a';
+        qrBox.style.fontSize = '12px';
+        qrBox.textContent = 'QR library unavailable (check internet).';
+        return;
+      }
+      try {
+        new QRCode(qrBox, { text: targetUrl || window.location.href, width: 170, height: 170 });
+      } catch (err) {
+        qrBox.style.color = '#0f172a';
+        qrBox.style.fontSize = '12px';
+        qrBox.textContent = 'Could not generate QR code for this URL.';
+      }
+    }
+
+    function openExportModal() {
+      const inp = document.getElementById('qr-url-input');
+      if (!inp.value && /^https:\/\//i.test(window.location.href)) {
+        inp.value = window.location.href;
+      }
+      renderQR(inp.value);
+      document.getElementById('export-modal').classList.add('open');
+    }
+
+    function escapeXmlAttr(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function buildAframeFoodMarkup(type) {
+      if (type === 'dosa') {
+        return `
+        <a-cylinder color="#16a34a" radius="0.45" height="0.04" position="0 0 0.02" rotation="90 0 0"></a-cylinder>
+        <a-cone color="#d97706" radius-bottom="0.15" radius-top="0.02" height="0.7" position="0 0 0.16" rotation="0 0 90"></a-cone>
+        <a-cylinder color="#fef3c7" radius="0.09" height="0.1" position="0.22 -0.2 0.09" rotation="90 0 0"></a-cylinder>`;
+      }
+      if (type === 'biryani') {
+        return `
+        <a-sphere color="#9a3412" radius="0.28" scale="1 1 0.7" position="0 0 0.196"></a-sphere>
+        <a-torus color="#7c2d12" radius="0.2" radius-tubular="0.028" position="0 0 0.306"></a-torus>
+        <a-sphere color="#fbbf24" radius="0.19" scale="1 1 0.45" position="0 0 0.346"></a-sphere>`;
+      }
+      if (type === 'coffee') {
+        return `
+        <a-cone color="#e5e7eb" radius-top="0.14" radius-bottom="0.1" height="0.28" position="0 0 0.14" rotation="90 0 0"></a-cone>
+        <a-cylinder color="#fef3c7" radius="0.13" height="0.02" position="0 0 0.28" rotation="90 0 0"></a-cylinder>`;
+      }
+      if (type === 'burger') {
+        return `
+        <a-cylinder color="#d97706" radius="0.25" height="0.08" position="0 0 0.04" rotation="90 0 0"></a-cylinder>
+        <a-cylinder color="#78350f" radius="0.26" height="0.08" position="0 0 0.12" rotation="90 0 0"></a-cylinder>
+        <a-sphere color="#d97706" radius="0.25" phi-length="360" theta-length="90" position="0 0 0.16" rotation="90 0 0"></a-sphere>`;
+      }
+      if (type === 'pizza') {
+        return `
+        <a-cylinder color="#d97706" radius="0.42" height="0.05" position="0 0 0.025" rotation="90 0 0"></a-cylinder>
+        <a-cylinder color="#fde047" radius="0.36" height="0.055" position="0 0 0.03" rotation="90 0 0"></a-cylinder>`;
+      }
+      return `
+        <a-cylinder color="#e2e8f0" radius="0.42" height="0.04" position="0 0 0.02" rotation="90 0 0"></a-cylinder>
+        <a-sphere color="#ffffff" radius="0.14" scale="1 1 0.45" position="-0.14 0 0.10"></a-sphere>
+        <a-sphere color="#ffffff" radius="0.14" scale="1 1 0.45" position="0.14 0.04 0.10"></a-sphere>`;
+    }
+
+    function downloadMindAR() {
+      const targetH = 1.0 / (catalogueAspect || 1.42);
+      const buttonLabels = buttons.map(b => b.label);
+
+      const vbtnsXml = buttons.map((b, i) => {
+        const ax = ((b.x - 0.5) * 1.0).toFixed(3);
+        const ay = ((0.5 - b.y) * targetH).toFixed(3);
+        const safeLabel = escapeXmlAttr(b.label);
+        return `
+      <a-entity id="vbtn-${i}" position="${ax} ${ay} 0.02" visible="false">
+        <a-plane class="clickable" id="vbtn-hit-${i}" data-index="${i}" width="0.26" height="0.09" color="#f59e0b" material="side: double; opacity: 0.94"></a-plane>
+        <a-text value="${safeLabel}" align="center" color="#0f172a" width="1.05" position="0 0 0.012"></a-text>
+      </a-entity>`;
+      }).join('');
+
+      const modelsXml = buttons.map((b, i) => {
+        const mp = getModelPos(b);
+        const ax = ((mp.x - 0.5) * 1.0).toFixed(3);
+        const ay = ((0.5 - mp.y) * targetH).toFixed(3);
+        const az = (0.02 + Math.max(0, mp.h) * 0.45).toFixed(3);
+        const s = (b.scale * 0.25).toFixed(3);
+        return `
+      <a-entity id="model-${i}" position="${ax} ${ay} ${az}" visible="false" scale="${s} ${s} ${s}"
+        animation="property: rotation; to: 0 0 360; loop: true; dur: 8000; easing: linear">
+        ${buildAframeFoodMarkup(b.model)}
+      </a-entity>`;
+      }).join('');
+
+      const count = buttons.length;
+      const labelsJson = JSON.stringify(buttonLabels).replace(/</g, '\\u003c');
+      const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Foodiar – MindAR Catalogue</title>
+  <link rel="icon" href="data:," />
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"><\/script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"><\/script>
+<\/head>
+<body style="margin:0;overflow:hidden;font-family:system-ui,sans-serif;background:#0f172a;">
+  <div id="pill" style="position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:20;background:rgba(15,23,42,0.88);color:#fff;padding:8px 16px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid rgba(255,255,255,0.18);white-space:nowrap;">Point camera at catalogue</div>
+  <a-scene
+    mindar-image="imageTargetSrc: ./targets.mind; uiScanning: yes;"
+    color-space="sRGB"
+    renderer="colorManagement: true, physicallyCorrectLights"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false"
+    cursor="rayOrigin: mouse; fuse: false"
+    raycaster="objects: .clickable; far: 100"
+  >
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+    <a-entity id="target" mindar-image-target="targetIndex: 0">
+      <a-light type="ambient" intensity="1.3"></a-light>
+      <a-light type="directional" position="1 2 2" intensity="1.5"></a-light>
+      ${vbtnsXml}
+      ${modelsXml}
+    </a-entity>
+  </a-scene>
+  <script>
+    const pill = document.getElementById('pill');
+    const target = document.getElementById('target');
+    const labels = ${labelsJson};
+    const count = ${count};
+    let targetActive = false;
+    let activeIdx = -1;
+
+    function resetModels() {
+      activeIdx = -1;
+      for (let j = 0; j < count; j++) {
+        const model = document.getElementById('model-' + j);
+        const hit = document.getElementById('vbtn-hit-' + j);
+        if (model) model.setAttribute('visible', false);
+        if (hit) hit.setAttribute('color', '#f59e0b');
+      }
+    }
+
+    function setButtonsVisible(show) {
+      for (let j = 0; j < count; j++) {
+        const btn = document.getElementById('vbtn-' + j);
+        if (btn) btn.setAttribute('visible', show);
+      }
+    }
+
+    target.addEventListener('targetFound', () => {
+      targetActive = true;
+      resetModels();
+      setButtonsVisible(true);
+      pill.textContent = count ? 'Catalogue found! Tap a virtual button' : 'Catalogue found!';
+      pill.style.background = '#16a34a';
+    });
+
+    target.addEventListener('targetLost', () => {
+      targetActive = false;
+      resetModels();
+      setButtonsVisible(false);
+      pill.textContent = 'Point camera at catalogue';
+      pill.style.background = 'rgba(15,23,42,0.88)';
+    });
+
+    for (let i = 0; i < count; i++) {
+      const hit = document.getElementById('vbtn-hit-' + i);
+      if (!hit) continue;
+      hit.addEventListener('click', () => {
+        if (!targetActive) return;
+        const nextIdx = activeIdx === i ? -1 : i;
+        activeIdx = nextIdx;
+        for (let j = 0; j < count; j++) {
+          const model = document.getElementById('model-' + j);
+          const btnHit = document.getElementById('vbtn-hit-' + j);
+          const isSelected = j === nextIdx;
+          if (model) model.setAttribute('visible', isSelected);
+          if (btnHit) btnHit.setAttribute('color', isSelected ? '#10b981' : '#f59e0b');
+        }
+        pill.textContent = nextIdx >= 0 ? ('Showing 3D: ' + labels[nextIdx]) : 'Tap a virtual button';
+        pill.style.background = nextIdx >= 0 ? '#059669' : '#16a34a';
+      });
+    }
+  <\/script>
+<\/body>
+<\/html>`;
+
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+      a.download = 'index.html';
+      a.click();
+    }
+  </script>
+</body>
+</html>
