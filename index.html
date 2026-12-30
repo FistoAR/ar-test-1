@@ -5,6 +5,149 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Foodiar – Full MindAR Virtual Button Studio</title>
   <link rel="icon" href="data:," />
+  <script>
+    // Direct Mobile AR Camera Mode: when opened via QR code (#ar=<config>), launch
+    // the full-screen MindAR camera viewer immediately BEFORE loading Studio Three.js.
+    (function () {
+      var hash = window.location.hash || '';
+      if (hash.indexOf('#ar=') !== 0) return;
+
+      function escAttr(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/"/g, '&quot;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function escHtml(str) {
+        return escAttr(str).replace(/'/g, '&#39;');
+      }
+
+      function foodXml(type) {
+        if (type === 'dosa') {
+          return '<a-cylinder color="#16a34a" radius="0.45" height="0.04" position="0 0 0.02" rotation="90 0 0"></a-cylinder>' +
+                 '<a-cone color="#d97706" radius-bottom="0.15" radius-top="0.02" height="0.7" position="0 0 0.16" rotation="0 0 90"></a-cone>' +
+                 '<a-cylinder color="#fef3c7" radius="0.09" height="0.1" position="0.22 -0.2 0.09" rotation="90 0 0"></a-cylinder>';
+        }
+        if (type === 'biryani') {
+          return '<a-sphere color="#9a3412" radius="0.28" scale="1 1 0.7" position="0 0 0.196"></a-sphere>' +
+                 '<a-torus color="#7c2d12" radius="0.2" radius-tubular="0.028" position="0 0 0.306"></a-torus>' +
+                 '<a-sphere color="#fbbf24" radius="0.19" scale="1 1 0.45" position="0 0 0.346"></a-sphere>';
+        }
+        if (type === 'coffee') {
+          return '<a-cone color="#e5e7eb" radius-top="0.14" radius-bottom="0.1" height="0.28" position="0 0 0.14" rotation="90 0 0"></a-cone>' +
+                 '<a-cylinder color="#fef3c7" radius="0.13" height="0.02" position="0 0 0.28" rotation="90 0 0"></a-cylinder>';
+        }
+        if (type === 'burger') {
+          return '<a-cylinder color="#d97706" radius="0.25" height="0.08" position="0 0 0.04" rotation="90 0 0"></a-cylinder>' +
+                 '<a-cylinder color="#78350f" radius="0.26" height="0.08" position="0 0 0.12" rotation="90 0 0"></a-cylinder>' +
+                 '<a-sphere color="#d97706" radius="0.25" phi-length="360" theta-length="90" position="0 0 0.16" rotation="90 0 0"></a-sphere>';
+        }
+        if (type === 'pizza') {
+          return '<a-cylinder color="#d97706" radius="0.42" height="0.05" position="0 0 0.025" rotation="90 0 0"></a-cylinder>' +
+                 '<a-cylinder color="#fde047" radius="0.36" height="0.055" position="0 0 0.03" rotation="90 0 0"></a-cylinder>';
+        }
+        return '<a-cylinder color="#e2e8f0" radius="0.42" height="0.04" position="0 0 0.02" rotation="90 0 0"></a-cylinder>' +
+               '<a-sphere color="#ffffff" radius="0.14" scale="1 1 0.45" position="-0.14 0 0.10"></a-sphere>' +
+               '<a-sphere color="#ffffff" radius="0.14" scale="1 1 0.45" position="0.14 0.04 0.10"></a-sphere>';
+      }
+
+      var cfg;
+      try {
+        var b64 = hash.slice(4).replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        cfg = JSON.parse(decodeURIComponent(escape(atob(b64))));
+      } catch (e) {
+        return;
+      }
+      if (!cfg || typeof cfg !== 'object') return;
+
+      window.__FOODIAR_AR_MODE__ = true;
+      var isMobile = cfg.c === 'm';
+      var aspect = (typeof cfg.a === 'number' && cfg.a > 0.1) ? cfg.a : 1.42;
+      var targetH = 1.0 / aspect;
+      var items = Array.isArray(cfg.b) ? cfg.b : [];
+      var labels = items.map(function (b) { return String(b.l || 'Dish'); });
+
+      var vbtnsXml = '';
+      var modelsXml = '';
+      var dockBtnsHtml = '';
+      for (var i = 0; i < items.length; i++) {
+        var b = items[i] || {};
+        var bx = (typeof b.x === 'number') ? b.x : 0.5;
+        var by = (typeof b.y === 'number') ? b.y : 0.5;
+        var mx = (typeof b.mx === 'number') ? b.mx : bx;
+        var my = (typeof b.my === 'number') ? b.my : by;
+        var mh = (typeof b.h === 'number' && b.h > 0) ? b.h : 0;
+        var sc = (typeof b.s === 'number' && b.s > 0) ? b.s : 1.0;
+        var lbl = String(b.l || ('Dish ' + (i + 1)));
+
+        if (!isMobile) {
+          var vax = ((bx - 0.5) * 1.0).toFixed(3);
+          var vay = ((0.5 - by) * targetH).toFixed(3);
+          vbtnsXml += '<a-entity id="vbtn-' + i + '" position="' + vax + ' ' + vay + ' 0.025" visible="false">' +
+            '<a-plane id="vbtn-hit-' + i + '" data-index="' + i + '" width="0.28" height="0.10" color="#f59e0b" material="side: double; opacity: 0.94"></a-plane>' +
+            '<a-text value="' + escAttr(lbl) + '" align="center" color="#0f172a" width="1.1" position="0 0 0.012"></a-text>' +
+            '</a-entity>';
+        } else {
+          dockBtnsHtml += '<button type="button" class="ar-dock-btn" id="dock-btn-' + i + '" data-index="' + i + '">' + escHtml(lbl) + '</button>';
+        }
+
+        var max = ((mx - 0.5) * 1.0).toFixed(3);
+        var may = ((0.5 - my) * targetH).toFixed(3);
+        var maz = (0.025 + mh * 0.45).toFixed(3);
+        var ms = (sc * 0.25).toFixed(3);
+        modelsXml += '<a-entity id="model-' + i + '" position="' + max + ' ' + may + ' ' + maz + '" visible="false" scale="' + ms + ' ' + ms + ' ' + ms + '" ' +
+          'animation="property: rotation; to: 0 0 360; loop: true; dur: 8000; easing: linear">' +
+          foodXml(b.m) + '</a-entity>';
+      }
+
+      var dockCss = isMobile
+        ? '#ar-ui{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:20;display:none;gap:8px;align-items:center;background:rgba(15,23,42,0.92);backdrop-filter:blur(12px);padding:10px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);max-width:94vw;overflow-x:auto;-webkit-overflow-scrolling:touch;box-shadow:0 12px 30px rgba(0,0,0,0.45);}' +
+          '.ar-dock-btn{background:#334155;color:#f8fafc;border:1px solid rgba(255,255,255,0.16);padding:10px 16px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;transition:0.15s;}' +
+          '.ar-dock-btn.active{background:#10b981;color:#062b1f;border-color:#10b981;}'
+        : '';
+      var sceneAttrs = isMobile ? '' : ' cursor="rayOrigin: mouse; fuse: false" raycaster="objects: .clickable; far: 100"';
+      var dockDiv = isMobile ? '<div id="ar-ui">' + dockBtnsHtml + '</div>' : '';
+      var foundPrompt = isMobile ? 'Menu found! Tap a button below' : 'Menu found! Tap a button on the menu';
+      var labelsJson = JSON.stringify(labels).replace(/</g, '\\u003c');
+
+      var arHtml = '<!DOCTYPE html><html lang="en"><head>' +
+        '<meta charset="UTF-8" />' +
+        '<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />' +
+        '<title>Foodiar – MindAR (' + (isMobile ? 'Mobile Screen Buttons' : 'Virtual Buttons') + ')</title>' +
+        '<link rel="icon" href="data:," />' +
+        '<script src="https://aframe.io/releases/1.5.0/aframe.min.js"><\/script>' +
+        '<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"><\/script>' +
+        '<style>*{box-sizing:border-box;margin:0;padding:0;}body{overflow:hidden;font-family:system-ui,-apple-system,sans-serif;background:#0f172a;}' +
+        '#pill{position:fixed;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:20;background:rgba(15,23,42,0.88);color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;font-weight:700;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;box-shadow:0 8px 24px rgba(0,0,0,0.35);}' +
+        dockCss + '</style></head><body>' +
+        '<div id="pill">Starting camera…</div>' + dockDiv +
+        '<a-scene id="ar-scene" mindar-image="imageTargetSrc: ./targets.mind; uiScanning: yes; filterMinCF: 0.001; filterBeta: 0.01;" color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false"' + sceneAttrs + '>' +
+        '<a-camera position="0 0 0" look-controls="enabled: false"></a-camera>' +
+        '<a-entity id="target" mindar-image-target="targetIndex: 0">' +
+        '<a-light type="ambient" intensity="1.35"></a-light>' +
+        '<a-light type="directional" position="1 2 2" intensity="1.5"></a-light>' +
+        vbtnsXml + modelsXml + '</a-entity></a-scene>' +
+        '<script>(function(){' +
+        'var sceneEl=document.getElementById("ar-scene"),pill=document.getElementById("pill"),target=document.getElementById("target"),arUi=document.getElementById("ar-ui");' +
+        'var labels=' + labelsJson + ',count=' + items.length + ',isMobileHud=' + (isMobile ? 'true' : 'false') + ',targetActive=false,activeIdx=-1;' +
+        'function setPill(t,bg){pill.textContent=t;pill.style.background=bg;}' +
+        'function applySel(n){activeIdx=n;for(var j=0;j<count;j++){var m=document.getElementById("model-"+j),h=document.getElementById("vbtn-hit-"+j),d=document.getElementById("dock-btn-"+j),s=j===n;if(m)m.setAttribute("visible",s);if(h)h.setAttribute("color",s?"#10b981":"#f59e0b");if(d)d.classList.toggle("active",s);}if(n>=0)setPill("Showing 3D: "+labels[n]+" (tap again to hide)","#059669");else if(targetActive)setPill(count?"' + foundPrompt + '":"Menu found!","#16a34a");}' +
+        'function setBtns(show){if(!isMobileHud){for(var j=0;j<count;j++){var b=document.getElementById("vbtn-"+j),h=document.getElementById("vbtn-hit-"+j);if(b)b.setAttribute("visible",show);if(h)h.classList.toggle("clickable",show);}}else if(arUi){arUi.style.display=(show&&count>0)?"flex":"none";}}' +
+        'sceneEl.addEventListener("arReady",function(){setPill("Point camera at your menu card","rgba(15,23,42,0.88)");});' +
+        'sceneEl.addEventListener("arError",function(){setPill("Camera / targets.mind error — allow camera & check HTTPS","#dc2626");});' +
+        'target.addEventListener("targetFound",function(){targetActive=true;setBtns(true);applySel(-1);});' +
+        'target.addEventListener("targetLost",function(){targetActive=false;applySel(-1);setBtns(false);setPill("Point camera at your menu card","rgba(15,23,42,0.88)");});' +
+        'for(var i=0;i<count;i++){(function(idx){var h=document.getElementById("vbtn-hit-"+idx),d=document.getElementById("dock-btn-"+idx);var tog=function(){if(!targetActive)return;applySel(activeIdx===idx?-1:idx);};if(h)h.addEventListener("click",tog);if(d)d.addEventListener("click",tog);})(i);}' +
+        '})();<\/script></body></html>';
+
+      document.open();
+      document.write(arHtml);
+      document.close();
+    })();
+  </script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -681,16 +824,14 @@
 
   <!-- EXPORT MODAL -->
   <div class="modal-bg" id="export-modal">
-    <div class="modal" style="max-width:520px;">
+    <div class="modal" style="max-width:560px;">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <h2 style="font-size:17px;">Export Mobile MindAR &amp; QR</h2>
         <button class="btn" type="button" onclick="document.getElementById('export-modal').classList.remove('open')">✕</button>
       </div>
       <div style="font-size:12px; color:var(--muted); line-height:1.55;">
-        <strong>To make QR scan open the AR camera on your catalogue:</strong><br/>
-        1. Download the <strong>AR Viewer</strong> below (<em>not</em> the Studio editor!) — use <code>ar.html</code> if keeping the Studio in the same folder, or <code>index.html</code> in a new folder.<br/>
-        2. Generate &amp; upload matching <strong>targets.mind</strong> for <em>this exact</em> menu/PDF alongside it on <strong>Vercel / Netlify Drop</strong>.<br/>
-        3. Paste that live <strong>https://</strong> AR Viewer link below (e.g. <code>https://your-app.vercel.app/ar.html</code>).
+        <strong>Scanning the QR opens the live AR camera directly</strong> — no separate <code>ar.html</code> upload needed!<br/>
+        Just make sure matching <strong>targets.mind</strong> is in the same folder as <code>index.html</code> on your HTTPS host (Vercel / Netlify / GitHub Pages).
       </div>
 
       <div style="display:flex; flex-direction:column; gap:6px;">
@@ -711,8 +852,11 @@
       </div>
 
       <div style="display:flex; flex-direction:column; gap:6px;">
-        <label class="ctrl-label" style="margin:0;">Live HTTPS AR Viewer URL for QR Code</label>
-        <input type="text" id="qr-url-input" placeholder="https://your-app.vercel.app/ar.html" oninput="renderQR(this.value)" style="margin:0;" />
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <label class="ctrl-label" style="margin:0;">Live AR Camera URL for QR Code</label>
+          <button type="button" class="btn" style="padding:3px 9px; font-size:11px;" onclick="resetToLiveArUrl()">↻ Use Live AR Link</button>
+        </div>
+        <input type="text" id="qr-url-input" placeholder="Deploy index.html + targets.mind to HTTPS (e.g. Vercel)" oninput="renderQR(this.value)" style="margin:0;" />
       </div>
       <div id="qr-warning" style="display:none; font-size:11px; color:#fde68a; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.35); padding:8px 10px; border-radius:8px; line-height:1.45;"></div>
 
@@ -732,6 +876,9 @@
   </div>
 
   <script>
+    if (window.__FOODIAR_AR_MODE__) {
+      // Running in direct QR camera AR viewer mode; Studio script is skipped.
+    }
     // ---------- STATE ----------
     let catalogueDataUrl = '';
     let catalogueAspect = 1.42;
@@ -1773,6 +1920,13 @@
 
       renderEditor();
       if (currentMode === 'preview') syncThreeStudio();
+      const exportModal = document.getElementById('export-modal');
+      if (exportModal && exportModal.classList.contains('open')) {
+        const inp = document.getElementById('qr-url-input');
+        if (inp && (!inp.value || inp.value.indexOf('#ar=') !== -1)) {
+          resetToLiveArUrl();
+        }
+      }
       showToast(isMobile
         ? 'Switched to Mobile Screen Buttons (fixed phone bar)'
         : 'Switched to Virtual Button (on catalogue)');
@@ -2382,6 +2536,46 @@
     // ---------- EXPORT MOBILE MINDAR HTML & QR ----------
     let qrCheckSeq = 0;
 
+    function buildLiveArUrl() {
+      if (!/^https:\/\//i.test(window.location.href)) return '';
+      const round3 = (n) => Math.round(n * 1000) / 1000;
+      const compact = {
+        c: buttonConcept === 'mobile' ? 'm' : 'v',
+        a: Math.round((catalogueAspect || 1.42) * 100) / 100,
+        b: buttons.map(b => {
+          const item = {
+            l: String(b.label || 'Dish'),
+            m: b.model || 'dosa',
+            x: round3(b.x),
+            y: round3(b.y)
+          };
+          if (typeof b.scale === 'number' && Math.abs(b.scale - 1.0) > 0.01) item.s = round3(b.scale);
+          if (typeof b.mx === 'number' && Math.abs(b.mx - b.x) > 0.005) item.mx = round3(b.mx);
+          if (typeof b.my === 'number' && Math.abs(b.my - b.y) > 0.005) item.my = round3(b.my);
+          if (typeof b.mh === 'number' && b.mh > 0.005) item.h = round3(b.mh);
+          return item;
+        })
+      };
+      const json = JSON.stringify(compact);
+      const b64 = btoa(unescape(encodeURIComponent(json)))
+        .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      const base = new URL(window.location.href);
+      base.hash = '';
+      base.search = '';
+      return `${base.origin}${base.pathname}#ar=${b64}`;
+    }
+
+    function resetToLiveArUrl() {
+      const inp = document.getElementById('qr-url-input');
+      if (!inp) return;
+      const liveUrl = buildLiveArUrl();
+      inp.value = liveUrl;
+      renderQR(liveUrl);
+      if (!liveUrl) {
+        showToast('Open the deployed https:// site to auto-generate a live AR QR link.');
+      }
+    }
+
     function checkSameOriginQrUrl(url) {
       const warn = document.getElementById('qr-warning');
       if (!warn || !url || !/^https:\/\//i.test(url)) return;
@@ -2389,8 +2583,14 @@
       try { parsed = new URL(url); } catch (_) { return; }
       if (parsed.origin !== window.location.origin) return;
 
+      const isBuiltInAr = parsed.hash && parsed.hash.indexOf('#ar=') === 0;
+      const checkUrl = isBuiltInAr
+        ? new URL('targets.mind', `${parsed.origin}${parsed.pathname.endsWith('/') ? parsed.pathname : parsed.pathname.replace(/\/[^/]*$/, '/')}`).href
+        : parsed.href;
+      const checkLabel = isBuiltInAr ? 'targets.mind' : parsed.pathname;
+
       const seq = ++qrCheckSeq;
-      fetch(parsed.href, { method: 'HEAD', cache: 'no-store' })
+      fetch(checkUrl, { method: 'HEAD', cache: 'no-store' })
         .then(res => {
           if (seq !== qrCheckSeq) return;
           if (!res.ok) {
@@ -2398,13 +2598,17 @@
             warn.style.color = '#fca5a5';
             warn.style.borderColor = 'rgba(239,68,68,0.45)';
             warn.style.background = 'rgba(239,68,68,0.14)';
-            warn.textContent = `Page not found (${res.status}) at ${parsed.pathname}. Download ar.html below, upload it with targets.mind to your site, and wait for deploy before scanning this QR.`;
+            warn.textContent = isBuiltInAr
+              ? `Live AR link ready, but targets.mind returned ${res.status}. Upload targets.mind next to index.html so the camera recognizes your menu.`
+              : `Page not found (${res.status}) at ${checkLabel}. Upload that file with targets.mind, or click "Use Live AR Link" above.`;
           } else {
             warn.style.display = 'block';
             warn.style.color = '#6ee7b7';
             warn.style.borderColor = 'rgba(16,185,129,0.45)';
             warn.style.background = 'rgba(16,185,129,0.14)';
-            warn.textContent = `Live AR viewer found at ${parsed.pathname} — ready to scan!`;
+            warn.textContent = isBuiltInAr
+              ? 'Ready! Scanning this QR opens the AR camera directly and loads targets.mind.'
+              : `Live AR viewer found at ${checkLabel} — ready to scan!`;
           }
         })
         .catch(() => {
@@ -2422,21 +2626,22 @@
       const val = (url || '').trim();
       const isLocal = /^file:\/\//i.test(val) || /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:|\/|$)/i.test(val);
       const hasDuplicateSuffix = /index(%20|\s|\()+\d+\)?\.html/i.test(val);
-      const isSameAsStudio = /^https:\/\//i.test(window.location.href) && val &&
+      const hasArHash = /#ar=/i.test(val);
+      const isSameAsStudio = !hasArHash && /^https:\/\//i.test(window.location.href) && val &&
         val.replace(/\/+$/, '').toLowerCase() === window.location.href.split('#')[0].split('?')[0].replace(/\/+$/, '').toLowerCase();
 
       if (!val || isLocal) {
         warn.style.display = 'block';
-        warn.textContent = 'Note: Phones cannot open localhost / 127.0.0.1 / file:// links. Download ar.html + targets.mind, upload them to Vercel / Netlify / GitHub Pages, and paste that live HTTPS URL above.';
+        warn.textContent = 'Note: Phones cannot open localhost / file:// links. Open this app from your HTTPS host (e.g. Vercel / GitHub Pages) to generate a live QR that opens the AR camera directly.';
       } else if (!/^https:\/\//i.test(val)) {
         warn.style.display = 'block';
         warn.textContent = 'Mobile cameras require an https:// link to open the webcam for MindAR.';
       } else if (hasDuplicateSuffix) {
         warn.style.display = 'block';
-        warn.textContent = 'Warning: That URL looks like a renamed copy (e.g. "index 1.html"). Make sure you did NOT accidentally upload this Studio editor file! Download the AR Viewer as "ar.html" (or "index.html" in a fresh folder) + matching "targets.mind", upload them, and paste that URL.';
+        warn.textContent = 'Warning: That URL looks like a renamed copy (e.g. "index 1.html"). Click "Use Live AR Link" above to point the QR directly to the camera output.';
       } else if (isSameAsStudio) {
         warn.style.display = 'block';
-        warn.textContent = 'Warning: This URL points to the Studio Editor itself, not the mobile AR camera viewer. Upload the downloaded ar.html (or standalone AR index.html) + targets.mind and paste that link here.';
+        warn.textContent = 'Warning: This URL opens the Studio Editor instead of the AR camera! Click "Use Live AR Link" above so scanning opens the camera output.';
       } else {
         warn.style.display = 'none';
         warn.textContent = '';
@@ -2453,8 +2658,8 @@
         qrBox.style.color = '#0f172a';
         qrBox.style.fontSize = '12px';
         qrBox.style.lineHeight = '1.45';
-        qrBox.style.maxWidth = '210px';
-        qrBox.textContent = 'Upload ar.html + targets.mind, then paste your live https:// link above to generate the QR code.';
+        qrBox.style.maxWidth = '220px';
+        qrBox.textContent = 'Open on your HTTPS site (or paste a live https:// AR URL) to generate a scannable QR code.';
         return;
       }
       if (typeof QRCode === 'undefined') {
@@ -2466,14 +2671,14 @@
       try {
         new QRCode(qrBox, {
           text: targetUrl,
-          width: 184,
-          height: 184,
-          correctLevel: QRCode.CorrectLevel.M
+          width: 200,
+          height: 200,
+          correctLevel: targetUrl.length > 160 ? QRCode.CorrectLevel.L : QRCode.CorrectLevel.M
         });
       } catch (err) {
         qrBox.style.color = '#0f172a';
         qrBox.style.fontSize = '12px';
-        qrBox.textContent = 'Could not generate QR code for this URL.';
+        qrBox.textContent = 'URL too long for QR code — try fewer buttons or download ar.html and paste its short URL.';
       }
     }
 
@@ -2579,18 +2784,13 @@
 
     function openExportModal() {
       const inp = document.getElementById('qr-url-input');
-      if (!inp.value && /^https:\/\//i.test(window.location.href)) {
-        try {
-          const base = new URL(window.location.href);
-          base.hash = '';
-          base.search = '';
-          const dir = base.pathname.endsWith('/')
-            ? base.pathname
-            : base.pathname.replace(/\/[^/]*$/, '/');
-          inp.value = `${base.origin}${dir}ar.html`;
-        } catch (_) {
-          // Leave blank if URL cannot be parsed
+      if (/^https:\/\//i.test(window.location.href)) {
+        // Always point the built-in QR directly to the live #ar=... camera viewer (no missing ar.html!)
+        if (!inp.value || /\/ar\.html(?:$|[?#])/i.test(inp.value) || inp.value.indexOf('#ar=') !== -1) {
+          inp.value = buildLiveArUrl();
         }
+      } else if (/\/ar\.html(?:$|[?#])/i.test(inp.value)) {
+        inp.value = '';
       }
       renderQR(inp.value);
       document.getElementById('export-modal').classList.add('open');
