@@ -1757,6 +1757,31 @@
       cursor: pointer; white-space: nowrap; padding: 2px 4px;
     }
     .home-step-link:hover { color: #ffffff; }
+    .home-method-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: stretch;
+    }
+    @media (max-width: 520px) { .home-method-grid { grid-template-columns: 1fr; } }
+    .home-method-card {
+      min-height: 214px; padding: 24px 16px; border-radius: 16px;
+      background: rgba(21,24,29,0.92); border: 1.5px solid var(--border-strong);
+      color: var(--text); text-align: center; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+      transition: border-color 0.16s, background 0.16s, transform 0.14s, box-shadow 0.16s;
+      font-family: inherit;
+    }
+    .home-method-card:hover {
+      border-color: rgba(214,48,49,0.65); background: rgba(255,255,255,0.045);
+      transform: translateY(-2px); box-shadow: 0 14px 30px rgba(0,0,0,0.38);
+    }
+    .home-method-ico {
+      width: 52px; height: 52px; border-radius: 14px;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; margin-bottom: 6px;
+    }
+    .home-method-title { font-size: 15px; font-weight: 800; color: #f8fafc; }
+    .home-method-sub { font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .home-method-meta { font-size: 10.5px; color: #9ca3af; margin-top: 2px; opacity: 0.9; }
 
     .dash-filters { display: flex; gap: 6px; flex-wrap: wrap; }
     .dash-filter {
@@ -1986,19 +2011,24 @@
             <p>Upload your existing menu file or design from a custom AR template.</p>
           </div>
 
-          <label class="drop-zone" id="drop-zone" for="file-init">
-            <div style="width:52px; height:52px; border-radius:14px; background:var(--accent-soft); display:flex; align-items:center; justify-content:center; font-size:24px; margin-bottom:12px;">📤</div>
-            <div style="font-size:15px; font-weight:800; color:#ff6b6b; margin-bottom:5px;">Drag &amp; Drop Menu Here</div>
-            <div style="font-size:12px; color:#cbd5e1; margin-bottom:6px;">or click to browse from your device</div>
-            <div style="font-size:11px; color:var(--muted);">Supports .PDF, .JPG, .PNG, .WEBP • Multi-page PDFs</div>
-          </label>
+          <div class="home-method-grid">
+            <label class="home-method-card" id="drop-zone" for="file-init">
+              <div class="home-method-ico">📤</div>
+              <div class="home-method-title">Upload Menu</div>
+              <div class="home-method-sub">Drag &amp; drop or browse from your device</div>
+              <div class="home-method-meta">.PDF • .JPG • .PNG • .WEBP</div>
+            </label>
+
+            <button class="home-method-card" type="button" onclick="openTemplatesWithMenuDetails()">
+              <div class="home-method-ico">✨</div>
+              <div class="home-method-title">Choose Template</div>
+              <div class="home-method-sub">Start from a ready-made AR menu design</div>
+              <div class="home-method-meta">Editable colors, fonts &amp; photos</div>
+            </button>
+          </div>
           <div id="upload-status" style="display:none; font-size:12px; padding:8px 10px; border-radius:8px; line-height:1.4;"></div>
           <input class="file-input-hidden" type="file" id="file-init" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.svg,.pdf,application/pdf" />
           <input class="file-input-hidden" type="file" id="file-pdf" accept=".pdf,application/pdf" />
-
-          <div class="home-or">or</div>
-
-          <button class="btn btn-primary home-tpl-cta" type="button" onclick="openTemplatesWithMenuDetails()">✨ Choose Template</button>
 
           <div id="upload-saved-wrap" style="display:none; padding-top:12px; border-top:1px solid var(--border);">
             <div class="section-title" style="justify-content:center; margin-bottom:8px;">My Saved Templates</div>
@@ -2631,8 +2661,7 @@
           <span class="badge">Project Dashboard</span>
         </div>
         <div class="toolbar">
-          <button class="btn" id="btn-dash-back" type="button" onclick="closeDashboard()">← Back to Home</button>
-          <button class="btn" type="button" onclick="openTemplateCreator(); closeDashboard();">✨ Templates</button>
+          <button class="btn" id="btn-dash-back" type="button" onclick="closeDashboard()">← Back to 3D Studio</button>
           <button class="btn btn-primary" type="button" onclick="startNewProjectFromDashboard()">+ New Project</button>
         </div>
       </div>
@@ -4874,8 +4903,8 @@
           <div class="dash-empty">
             <div style="font-size:28px;">📂</div>
             <strong style="color:#f8fafc; font-size:14px;">${list.length ? 'No matching projects' : 'No saved projects yet'}</strong>
-            <span style="font-size:12px;">${list.length ? 'Try another filter or search term.' : 'Save your active Studio menu or start a new project from a template.'}</span>
-            ${list.length ? '' : `<div style="display:flex; gap:8px; margin-top:6px;"><button type="button" class="btn btn-primary" onclick="openTemplateCreator(); closeDashboard();">✨ Choose Template</button><button type="button" class="btn" onclick="startNewProjectFromDashboard()">+ New Project</button></div>`}
+            <span style="font-size:12px;">${list.length ? 'Try another filter or search term.' : 'Create a new project to upload your menu or pick a template.'}</span>
+            ${list.length ? '' : `<div style="display:flex; gap:8px; margin-top:6px;"><button type="button" class="btn btn-primary" onclick="startNewProjectFromDashboard()">+ New Project</button></div>`}
           </div>`;
         return;
       }
@@ -5395,8 +5424,8 @@
     });
 
     const dz = document.getElementById('drop-zone');
-    ['dragenter', 'dragover'].forEach(evt => dz.addEventListener(evt, e => { e.preventDefault(); dz.style.background = 'rgba(245,158,11,0.18)'; }));
-    ['dragleave', 'drop'].forEach(evt => dz.addEventListener(evt, e => { e.preventDefault(); dz.style.background = 'rgba(245,158,11,0.06)'; }));
+    ['dragenter', 'dragover'].forEach(evt => dz.addEventListener(evt, e => { e.preventDefault(); dz.style.borderColor = 'rgba(214,48,49,0.75)'; dz.style.background = 'rgba(214,48,49,0.08)'; }));
+    ['dragleave', 'drop'].forEach(evt => dz.addEventListener(evt, e => { e.preventDefault(); dz.style.borderColor = ''; dz.style.background = ''; }));
     dz.addEventListener('drop', e => {
       e.preventDefault();
       e.stopPropagation();
@@ -5445,7 +5474,7 @@
       const stageHint = document.getElementById('editor-stage-hint');
       if (stageHint) {
         stageHint.textContent = isMobile
-          ? '📱 Mobile Screen mode — click menu to place a dish, drag dashed markers to move 3D models'
+          ? '📱 Mobile Screen mode — buttons appear cleanly in the nav bar below (use Add 3D Dishes to place 3D models)'
           : '💡 Click anywhere on the menu card to add a dish button — drag pins to reposition';
       }
 
@@ -5761,23 +5790,17 @@
       const isMobile = buttonConcept === 'mobile';
       document.getElementById('btn-count').textContent = buttons.length;
       pinsLayer.innerHTML = '';
-      buttons.forEach(b => {
+      if (!isMobile) buttons.forEach(b => {
         const pin = document.createElement('div');
-        pin.className = 'hotspot-pin' + (isMobile ? ' model-anchor' : '') + (b.id === selectedId ? ' active' : '');
+        pin.className = 'hotspot-pin' + (b.id === selectedId ? ' active' : '');
         pin.dataset.id = b.id;
-        const pos = isMobile ? getModelPos(b) : b;
-        pin.style.left = (pos.x * 100) + '%';
-        pin.style.top = (pos.y * 100) + '%';
-        if (isMobile) {
-          pin.textContent = `3D: ${b.label}`;
-          pin.title = 'Drag to set where the dish appears on the menu';
-        } else {
-          const sz = getButtonSize(b);
-          pin.textContent = '';
-          pin.style.width = (sz.bw * 100) + '%';
-          pin.style.height = (sz.bh * 100) + '%';
-          pin.title = `${b.label} — drag to position transparent button`;
-        }
+        pin.style.left = (b.x * 100) + '%';
+        pin.style.top = (b.y * 100) + '%';
+        const sz = getButtonSize(b);
+        pin.textContent = '';
+        pin.style.width = (sz.bw * 100) + '%';
+        pin.style.height = (sz.bh * 100) + '%';
+        pin.title = `${b.label} — drag to position transparent button`;
         pin.addEventListener('pointerdown', (e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -5793,25 +5816,14 @@
             const ny = Math.min(0.96, Math.max(0.04, (ev.clientY - rect.top) / rect.height));
             pin.style.left = (nx * 100) + '%';
             pin.style.top = (ny * 100) + '%';
-            if (isMobile) {
-              b.mx = nx;
-              b.my = ny;
-              const mx = Math.round(nx * 100);
-              const my = Math.round(ny * 100);
-              document.getElementById('inp-model-x').value = mx;
-              document.getElementById('inp-model-y').value = my;
-              document.getElementById('val-model-x').textContent = mx;
-              document.getElementById('val-model-y').textContent = my;
-            } else {
-              b.x = nx;
-              b.y = ny;
-              const px = Math.round(nx * 100);
-              const py = Math.round(ny * 100);
-              document.getElementById('inp-pos-x').value = px;
-              document.getElementById('inp-pos-y').value = py;
-              document.getElementById('val-pos-x').textContent = px;
-              document.getElementById('val-pos-y').textContent = py;
-            }
+            b.x = nx;
+            b.y = ny;
+            const px = Math.round(nx * 100);
+            const py = Math.round(ny * 100);
+            document.getElementById('inp-pos-x').value = px;
+            document.getElementById('inp-pos-y').value = py;
+            document.getElementById('val-pos-x').textContent = px;
+            document.getElementById('val-pos-y').textContent = py;
           };
           const onUp = (ev) => {
             pin.classList.remove('dragging');
@@ -5935,13 +5947,17 @@
 
     function syncDevicePreviewChrome() {
       const showBar = buttonConcept === 'mobile';
-      ['preview-view', 'editor-view'].forEach(id => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.classList.toggle('show-device-bar', showBar);
-        el.classList.toggle('device-phone', showBar && previewDevice === 'phone');
-        el.classList.toggle('device-tablet', showBar && previewDevice === 'tablet');
-      });
+      // Phone / Tablet view ONLY applies inside the Add Buttons page (#editor-view), NOT 3D Studio / Add 3D Dishes!
+      const editorEl = document.getElementById('editor-view');
+      if (editorEl) {
+        editorEl.classList.toggle('show-device-bar', showBar);
+        editorEl.classList.toggle('device-phone', showBar && previewDevice === 'phone');
+        editorEl.classList.toggle('device-tablet', showBar && previewDevice === 'tablet');
+      }
+      const prevEl = document.getElementById('preview-view');
+      if (prevEl) {
+        prevEl.classList.remove('show-device-bar', 'device-phone', 'device-tablet');
+      }
       document.querySelectorAll('.device-tab').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.dev === previewDevice);
       });
