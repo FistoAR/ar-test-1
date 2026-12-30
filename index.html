@@ -118,6 +118,66 @@
     }
     .hotspot-pin.dragging { cursor: grabbing; z-index: 10; }
     .hotspot-pin.active { background: var(--success); color: #062b1f; transform: translate(-50%, -50%) scale(1.1); }
+    .hotspot-pin.model-anchor {
+      background: rgba(15, 23, 42, 0.86); color: #fde68a;
+      border: 1.5px dashed rgba(245, 158, 11, 0.9);
+      font-size: 10px; padding: 4px 9px;
+    }
+    .hotspot-pin.model-anchor.active {
+      background: rgba(16, 185, 129, 0.22); color: #6ee7b7;
+      border: 1.5px solid #10b981;
+    }
+
+    /* Concept Selector Cards */
+    .concept-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .concept-card {
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+      padding: 8px 9px; border-radius: 9px; cursor: pointer; text-align: left;
+      display: flex; flex-direction: column; gap: 2px; transition: 0.15s;
+    }
+    .concept-card:hover { border-color: rgba(245,158,11,0.55); }
+    .concept-card.active {
+      border-color: var(--accent); background: rgba(245,158,11,0.14);
+      box-shadow: inset 0 0 0 1px rgba(245,158,11,0.35);
+    }
+    .concept-title { font-size: 11px; font-weight: 800; color: var(--text); }
+    .concept-card.active .concept-title { color: var(--accent); }
+    .concept-sub { font-size: 10px; color: var(--muted); line-height: 1.25; }
+
+    /* Mobile Screen Button Bar Preview (Editor + 3D Studio) */
+    #editor-view { position: relative; }
+    .mobile-dock-preview {
+      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+      display: none; gap: 8px; align-items: center; z-index: 15;
+      background: rgba(15,23,42,0.92); backdrop-filter: blur(10px);
+      padding: 9px 13px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18);
+      max-width: calc(100% - 32px); overflow-x: auto;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.45);
+    }
+    .mobile-dock-tag {
+      font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--accent); padding: 0 6px 0 4px; white-space: nowrap;
+      border-right: 1px solid rgba(255,255,255,0.14);
+    }
+    .mobile-dock-btn {
+      background: #334155; color: #f8fafc; border: 1px solid rgba(255,255,255,0.15);
+      padding: 7px 13px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      cursor: pointer; white-space: nowrap; transition: 0.15s;
+    }
+    .mobile-dock-btn:hover { background: #475569; }
+    .mobile-dock-btn.active { background: var(--success); color: #062b1f; border-color: var(--success); }
+
+    .preview-pill.top { bottom: auto; top: 16px; }
+    .export-concept-note {
+      font-size: 11px; color: #cbd5e1; background: rgba(245,158,11,0.1);
+      border: 1px solid rgba(245,158,11,0.3); padding: 7px 10px; border-radius: 8px;
+      text-align: center;
+    }
+    .insp-concept-hint {
+      display: none; font-size: 11px; color: var(--muted); line-height: 1.4;
+      background: var(--panel-2); border: 1px solid var(--border);
+      padding: 8px 10px; border-radius: 8px; margin-bottom: 10px;
+    }
 
     /* 3D Preview Stage */
     #preview-view { width: 100%; height: 100%; position: relative; display: none; }
@@ -382,8 +442,22 @@
       </div>
 
       <div>
-        <div class="section-title">Virtual Buttons (<span id="btn-count">0</span>)</div>
-        <button class="btn btn-primary" style="width:100%; justify-content:center; margin-bottom:10px;" onclick="addButtonAtCenter()">+ Add Virtual Button</button>
+        <div class="section-title">Button Concept</div>
+        <div class="concept-grid">
+          <button type="button" class="concept-card active" id="sidebar-concept-virtual" onclick="setButtonConcept('virtual')">
+            <span class="concept-title">Virtual Button</span>
+            <span class="concept-sub">On catalogue (3D AR)</span>
+          </button>
+          <button type="button" class="concept-card" id="sidebar-concept-mobile" onclick="setButtonConcept('mobile')">
+            <span class="concept-title">Mobile Screen</span>
+            <span class="concept-sub">Buttons on phone bar</span>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title"><span id="btn-list-title">Virtual Buttons</span> (<span id="btn-count">0</span>)</div>
+        <button class="btn btn-primary" id="btn-add-dish" style="width:100%; justify-content:center; margin-bottom:10px;" onclick="addButtonAtCenter()">+ Add Virtual Button</button>
         <div class="vbtn-list" id="vbtn-list"></div>
       </div>
     </aside>
@@ -396,12 +470,14 @@
           <img id="catalogue-img" alt="Catalogue" />
           <div id="pins-layer"></div>
         </div>
+        <div class="mobile-dock-preview" id="editor-mobile-dock"></div>
       </div>
 
       <!-- 3D AR Preview -->
       <div id="preview-view">
         <div id="three-container"></div>
         <div id="floating-labels"></div>
+        <div class="mobile-dock-preview" id="studio-mobile-dock"></div>
         <div class="preview-pill" id="preview-status">Click any Virtual Button on the catalogue to view its 3D model above</div>
       </div>
     </main>
@@ -429,11 +505,16 @@
         <label class="ctrl-label">3D Model Scale (<span id="val-scale">1.0</span>x)</label>
         <input type="range" id="inp-scale" min="0.5" max="2.2" step="0.1" value="1.0" oninput="updateSelected()" />
 
-        <label class="ctrl-label">Button Position X (<span id="val-pos-x">50</span>%)</label>
-        <input type="range" id="inp-pos-x" min="4" max="96" step="1" value="50" oninput="updateSelectedPosition()" />
+        <div id="insp-btn-pos-wrap">
+          <label class="ctrl-label">Button Position X (<span id="val-pos-x">50</span>%)</label>
+          <input type="range" id="inp-pos-x" min="4" max="96" step="1" value="50" oninput="updateSelectedPosition()" />
 
-        <label class="ctrl-label">Button Position Y (<span id="val-pos-y">50</span>%)</label>
-        <input type="range" id="inp-pos-y" min="4" max="96" step="1" value="50" oninput="updateSelectedPosition()" />
+          <label class="ctrl-label">Button Position Y (<span id="val-pos-y">50</span>%)</label>
+          <input type="range" id="inp-pos-y" min="4" max="96" step="1" value="50" oninput="updateSelectedPosition()" />
+        </div>
+        <div class="insp-concept-hint" id="insp-mobile-hint">
+          In <strong>Mobile Screen</strong> mode, buttons appear in a fixed bottom bar on the phone screen. Use <strong>3D Model Position</strong> below to place where the dish appears on the catalogue.
+        </div>
 
         <div style="border-top:1px solid var(--border); margin:10px 0 12px; padding-top:10px;">
           <div class="section-title" style="margin-bottom:8px;">3D Model Position</div>
@@ -600,22 +681,52 @@
 
   <!-- EXPORT MODAL -->
   <div class="modal-bg" id="export-modal">
-    <div class="modal">
+    <div class="modal" style="max-width:520px;">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <h2 style="font-size:17px;">Export Mobile MindAR &amp; QR</h2>
-        <button class="btn" onclick="document.getElementById('export-modal').classList.remove('open')">✕</button>
+        <button class="btn" type="button" onclick="document.getElementById('export-modal').classList.remove('open')">✕</button>
       </div>
-      <p style="font-size:12px; color:var(--muted); line-height:1.5;">
-        1. Download your custom <strong>index.html</strong> below (camera scans catalogue → shows <strong>only virtual buttons</strong> → tap a button to show its <strong>3D model</strong>).<br/>
-        2. Upload <strong>index.html</strong> + <strong>targets.mind</strong> together to <strong>Netlify Drop</strong> (or any HTTPS host).<br/>
-        3. Paste that live <strong>https://</strong> link below so mobile phones open the AR camera when scanning the QR:
-      </p>
-      <input type="text" id="qr-url-input" placeholder="https://your-app.netlify.app" oninput="renderQR(this.value)" />
-      <div id="qr-warning" style="display:none; font-size:11px; color:#fde68a; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.35); padding:8px 10px; border-radius:8px; line-height:1.4;"></div>
+      <div style="font-size:12px; color:var(--muted); line-height:1.55;">
+        <strong>To make QR scan open the AR camera on your catalogue:</strong><br/>
+        1. Download the <strong>AR Viewer</strong> below (<em>not</em> the Studio editor!) — use <code>ar.html</code> if keeping the Studio in the same folder, or <code>index.html</code> in a new folder.<br/>
+        2. Generate &amp; upload matching <strong>targets.mind</strong> for <em>this exact</em> menu/PDF alongside it on <strong>Vercel / Netlify Drop</strong>.<br/>
+        3. Paste that live <strong>https://</strong> AR Viewer link below (e.g. <code>https://your-app.vercel.app/ar.html</code>).
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <label class="ctrl-label" style="margin:0;">Choose AR Button Concept to Export</label>
+        <div class="concept-grid">
+          <button type="button" class="concept-card active" id="export-concept-virtual" onclick="setButtonConcept('virtual')">
+            <span class="concept-title">1. Virtual Button</span>
+            <span class="concept-sub">3D buttons on the menu card. No bottom phone bar.</span>
+          </button>
+          <button type="button" class="concept-card" id="export-concept-mobile" onclick="setButtonConcept('mobile')">
+            <span class="concept-title">2. Mobile Screen Buttons</span>
+            <span class="concept-sub">Fixed bottom bar on phone screen. Clean menu view.</span>
+          </button>
+        </div>
+        <div class="export-concept-note" id="export-concept-note">
+          Exporting: <strong>Virtual Button (On Catalogue)</strong> — tap buttons directly on the printed menu.
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <label class="ctrl-label" style="margin:0;">Live HTTPS AR Viewer URL for QR Code</label>
+        <input type="text" id="qr-url-input" placeholder="https://your-app.vercel.app/ar.html" oninput="renderQR(this.value)" style="margin:0;" />
+      </div>
+      <div id="qr-warning" style="display:none; font-size:11px; color:#fde68a; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.35); padding:8px 10px; border-radius:8px; line-height:1.45;"></div>
+
       <div id="qr-box"></div>
-      <div style="display:flex; gap:8px; justify-content:flex-end;">
-        <button class="btn" onclick="document.getElementById('export-modal').classList.remove('open')">Close</button>
-        <button class="btn btn-success" onclick="downloadMindAR()">Download MindAR index.html</button>
+      <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+        <button class="btn" type="button" onclick="downloadQrPng()">⬇ Download QR PNG</button>
+        <button class="btn" type="button" id="btn-compile-mind" onclick="compileTargetsMind()">🎯 Generate targets.mind</button>
+      </div>
+      <div id="mind-compile-status" style="display:none; font-size:11px; color:#cbd5e1; background:var(--panel-2); border:1px solid var(--border); padding:8px 10px; border-radius:8px; line-height:1.45; text-align:center;"></div>
+
+      <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; border-top:1px solid var(--border); padding-top:10px;">
+        <button class="btn" type="button" onclick="document.getElementById('export-modal').classList.remove('open')">Close</button>
+        <button class="btn" type="button" onclick="downloadMindAR('ar.html')">Download ar.html</button>
+        <button class="btn btn-success" type="button" onclick="downloadMindAR('index.html')">Download AR index.html</button>
       </div>
     </div>
   </div>
@@ -629,6 +740,7 @@
     let nextId = 1;
     let currentMode = 'edit';
     let activePreviewBtnId = null;
+    let buttonConcept = 'virtual'; // 'virtual' (on catalogue) | 'mobile' (bottom phone bar)
 
     const catalogueImg = document.getElementById('catalogue-img');
     const pinsLayer = document.getElementById('pins-layer');
@@ -1629,14 +1741,76 @@
       }
     });
 
+    function setButtonConcept(concept) {
+      buttonConcept = concept === 'mobile' ? 'mobile' : 'virtual';
+      const isMobile = buttonConcept === 'mobile';
+
+      ['sidebar-concept-virtual', 'export-concept-virtual'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('active', !isMobile);
+      });
+      ['sidebar-concept-mobile', 'export-concept-mobile'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('active', isMobile);
+      });
+
+      const listTitle = document.getElementById('btn-list-title');
+      if (listTitle) listTitle.textContent = isMobile ? 'Mobile Screen Buttons' : 'Virtual Buttons';
+      const addBtn = document.getElementById('btn-add-dish');
+      if (addBtn) addBtn.textContent = isMobile ? '+ Add Screen Button' : '+ Add Virtual Button';
+
+      const posWrap = document.getElementById('insp-btn-pos-wrap');
+      const mobileHint = document.getElementById('insp-mobile-hint');
+      if (posWrap) posWrap.style.display = isMobile ? 'none' : 'block';
+      if (mobileHint) mobileHint.style.display = isMobile ? 'block' : 'none';
+
+      const exportNote = document.getElementById('export-concept-note');
+      if (exportNote) {
+        exportNote.innerHTML = isMobile
+          ? 'Exporting: <strong>Mobile Screen Buttons</strong> — clean fixed bottom bar on phone screen.'
+          : 'Exporting: <strong>Virtual Button (On Catalogue)</strong> — tap buttons directly on the printed menu.';
+      }
+
+      renderEditor();
+      if (currentMode === 'preview') syncThreeStudio();
+      showToast(isMobile
+        ? 'Switched to Mobile Screen Buttons (fixed phone bar)'
+        : 'Switched to Virtual Button (on catalogue)');
+    }
+
+    function renderMobileDockPreview(dockEl, isStudio) {
+      if (!dockEl) return;
+      if (buttonConcept !== 'mobile' || !buttons.length) {
+        dockEl.style.display = 'none';
+        dockEl.innerHTML = '';
+        return;
+      }
+      dockEl.style.display = 'flex';
+      const activeId = isStudio ? activePreviewBtnId : selectedId;
+      dockEl.innerHTML = `<span class="mobile-dock-tag">Mobile Bar</span>` + buttons.map(b =>
+        `<button type="button" class="mobile-dock-btn${b.id === activeId ? ' active' : ''}" data-id="${b.id}">${escapeHtml(b.label)}</button>`
+      ).join('');
+      dockEl.querySelectorAll('.mobile-dock-btn').forEach(btnEl => {
+        btnEl.addEventListener('click', () => {
+          const id = Number(btnEl.dataset.id);
+          selectButton(id);
+        });
+      });
+    }
+
     // ---------- 2D EDITOR: ADD & DRAG VIRTUAL BUTTONS ----------
     catalogueImg.addEventListener('click', (e) => {
       const rect = catalogueImg.getBoundingClientRect();
       const x = Math.min(0.95, Math.max(0.05, (e.clientX - rect.left) / rect.width));
       const y = Math.min(0.95, Math.max(0.05, (e.clientY - rect.top) / rect.height));
       const b = { id: nextId++, label: `Dish ${buttons.length + 1}`, model: 'dosa', x, y, scale: 1.0 };
+      if (buttonConcept === 'mobile') {
+        b.mx = x;
+        b.my = y;
+      }
       buttons.push(b);
       selectedId = b.id;
+      activePreviewBtnId = b.id;
       renderEditor();
     });
 
@@ -1713,19 +1887,25 @@
       document.querySelectorAll('.vbtn-item').forEach(el => {
         el.classList.toggle('active', Number(el.dataset.id) === selectedId);
       });
+      document.querySelectorAll('#editor-mobile-dock .mobile-dock-btn').forEach(el => {
+        el.classList.toggle('active', Number(el.dataset.id) === selectedId);
+      });
       syncInspector();
     }
 
     function renderEditor() {
+      const isMobile = buttonConcept === 'mobile';
       document.getElementById('btn-count').textContent = buttons.length;
       pinsLayer.innerHTML = '';
       buttons.forEach(b => {
         const pin = document.createElement('div');
-        pin.className = 'hotspot-pin' + (b.id === selectedId ? ' active' : '');
+        pin.className = 'hotspot-pin' + (isMobile ? ' model-anchor' : '') + (b.id === selectedId ? ' active' : '');
         pin.dataset.id = b.id;
-        pin.style.left = (b.x * 100) + '%';
-        pin.style.top = (b.y * 100) + '%';
-        pin.textContent = b.label;
+        const pos = isMobile ? getModelPos(b) : b;
+        pin.style.left = (pos.x * 100) + '%';
+        pin.style.top = (pos.y * 100) + '%';
+        pin.textContent = isMobile ? `3D: ${b.label}` : b.label;
+        pin.title = isMobile ? 'Drag to set where the 3D model appears on the menu' : 'Drag to position Virtual Button';
         pin.addEventListener('pointerdown', (e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -1737,16 +1917,29 @@
           const rect = catalogueImg.getBoundingClientRect();
           const onMove = (ev) => {
             if (!rect.width || !rect.height) return;
-            b.x = Math.min(0.96, Math.max(0.04, (ev.clientX - rect.left) / rect.width));
-            b.y = Math.min(0.96, Math.max(0.04, (ev.clientY - rect.top) / rect.height));
-            pin.style.left = (b.x * 100) + '%';
-            pin.style.top = (b.y * 100) + '%';
-            const px = Math.round(b.x * 100);
-            const py = Math.round(b.y * 100);
-            document.getElementById('inp-pos-x').value = px;
-            document.getElementById('inp-pos-y').value = py;
-            document.getElementById('val-pos-x').textContent = px;
-            document.getElementById('val-pos-y').textContent = py;
+            const nx = Math.min(0.96, Math.max(0.04, (ev.clientX - rect.left) / rect.width));
+            const ny = Math.min(0.96, Math.max(0.04, (ev.clientY - rect.top) / rect.height));
+            pin.style.left = (nx * 100) + '%';
+            pin.style.top = (ny * 100) + '%';
+            if (isMobile) {
+              b.mx = nx;
+              b.my = ny;
+              const mx = Math.round(nx * 100);
+              const my = Math.round(ny * 100);
+              document.getElementById('inp-model-x').value = mx;
+              document.getElementById('inp-model-y').value = my;
+              document.getElementById('val-model-x').textContent = mx;
+              document.getElementById('val-model-y').textContent = my;
+            } else {
+              b.x = nx;
+              b.y = ny;
+              const px = Math.round(nx * 100);
+              const py = Math.round(ny * 100);
+              document.getElementById('inp-pos-x').value = px;
+              document.getElementById('inp-pos-y').value = py;
+              document.getElementById('val-pos-x').textContent = px;
+              document.getElementById('val-pos-y').textContent = py;
+            }
           };
           const onUp = (ev) => {
             pin.classList.remove('dragging');
@@ -1770,6 +1963,7 @@
         </div>
       `).join('');
 
+      renderMobileDockPreview(document.getElementById('editor-mobile-dock'), false);
       syncInspector();
     }
 
@@ -1802,6 +1996,13 @@
       document.getElementById('val-model-x').textContent = Math.round(sel.mx * 100);
       document.getElementById('val-model-y').textContent = Math.round(sel.my * 100);
       document.getElementById('val-model-h').textContent = sel.mh.toFixed(2);
+      if (buttonConcept === 'mobile') {
+        const pin = pinsLayer.querySelector(`.hotspot-pin[data-id="${sel.id}"]`);
+        if (pin) {
+          pin.style.left = (sel.mx * 100) + '%';
+          pin.style.top = (sel.my * 100) + '%';
+        }
+      }
       applyActiveModelTransform(sel);
     }
 
@@ -1812,6 +2013,13 @@
       delete sel.my;
       sel.mh = 0;
       syncInspector();
+      if (buttonConcept === 'mobile') {
+        const pin = pinsLayer.querySelector(`.hotspot-pin[data-id="${sel.id}"]`);
+        if (pin) {
+          pin.style.left = (sel.x * 100) + '%';
+          pin.style.top = (sel.y * 100) + '%';
+        }
+      }
       applyActiveModelTransform(sel);
     }
 
@@ -1909,62 +2117,70 @@
     function syncThreeStudio() {
       const labelsEl = document.getElementById('floating-labels');
       const statusEl = document.getElementById('preview-status');
+      const dockEl = document.getElementById('studio-mobile-dock');
+      const isMobile = buttonConcept === 'mobile';
       if (!labelsEl || !activeFoodGroup) return;
 
       labelsEl.innerHTML = '';
-      buttons.forEach(b => {
-        const el = document.createElement('button');
-        el.type = 'button';
-        el.className = 'ar-vbtn-3d' + (b.id === activePreviewBtnId ? ' active' : '');
-        el.textContent = b.label;
-        el.dataset.id = b.id;
-        el.addEventListener('pointerdown', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          const startX = e.clientX;
-          const startY = e.clientY;
-          let moved = false;
-          el.classList.add('dragging');
-          if (controls) controls.enabled = false;
-          if (el.setPointerCapture) el.setPointerCapture(e.pointerId);
+      if (statusEl) statusEl.classList.toggle('top', isMobile);
 
-          show3DAboveButton(b, catalogueWorldW, catalogueWorldH);
+      if (!isMobile) {
+        buttons.forEach(b => {
+          const el = document.createElement('button');
+          el.type = 'button';
+          el.className = 'ar-vbtn-3d' + (b.id === activePreviewBtnId ? ' active' : '');
+          el.textContent = b.label;
+          el.dataset.id = b.id;
+          el.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const startX = e.clientX;
+            const startY = e.clientY;
+            let moved = false;
+            el.classList.add('dragging');
+            if (controls) controls.enabled = false;
+            if (el.setPointerCapture) el.setPointerCapture(e.pointerId);
 
-          const onMove = (ev) => {
-            if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 3) moved = true;
-            const pos = projectClientToCatalogue(ev.clientX, ev.clientY);
-            if (!pos) return;
-            b.x = pos.x;
-            b.y = pos.y;
-            if (activeFoodGroup && activeFoodGroup.children[0]) {
-              applyActiveModelTransform(b);
-            }
-            const pin = pinsLayer.querySelector(`.hotspot-pin[data-id="${b.id}"]`);
-            if (pin) {
-              pin.style.left = (b.x * 100) + '%';
-              pin.style.top = (b.y * 100) + '%';
-            }
-            syncInspector();
-          };
-          const onUp = (ev) => {
-            el.classList.remove('dragging');
-            if (controls) controls.enabled = true;
-            if (el.releasePointerCapture) {
-              try { el.releasePointerCapture(ev.pointerId); } catch (_) {}
-            }
-            window.removeEventListener('pointermove', onMove);
-            window.removeEventListener('pointerup', onUp);
-            window.removeEventListener('pointercancel', onUp);
-            if (moved) {
-              statusEl.textContent = `Moved "${b.label}" to X ${Math.round(b.x * 100)}%, Y ${Math.round(b.y * 100)}%`;
-            }
-          };
-          window.addEventListener('pointermove', onMove);
-          window.addEventListener('pointerup', onUp);
-          window.addEventListener('pointercancel', onUp);
-        }, true);
-        labelsEl.appendChild(el);
-      });
+            show3DAboveButton(b, catalogueWorldW, catalogueWorldH);
+
+            const onMove = (ev) => {
+              if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 3) moved = true;
+              const pos = projectClientToCatalogue(ev.clientX, ev.clientY);
+              if (!pos) return;
+              b.x = pos.x;
+              b.y = pos.y;
+              if (activeFoodGroup && activeFoodGroup.children[0]) {
+                applyActiveModelTransform(b);
+              }
+              const pin = pinsLayer.querySelector(`.hotspot-pin[data-id="${b.id}"]`);
+              if (pin) {
+                pin.style.left = (b.x * 100) + '%';
+                pin.style.top = (b.y * 100) + '%';
+              }
+              syncInspector();
+            };
+            const onUp = (ev) => {
+              el.classList.remove('dragging');
+              if (controls) controls.enabled = true;
+              if (el.releasePointerCapture) {
+                try { el.releasePointerCapture(ev.pointerId); } catch (_) {}
+              }
+              window.removeEventListener('pointermove', onMove);
+              window.removeEventListener('pointerup', onUp);
+              window.removeEventListener('pointercancel', onUp);
+              if (moved) {
+                statusEl.textContent = `Moved "${b.label}" to X ${Math.round(b.x * 100)}%, Y ${Math.round(b.y * 100)}%`;
+              }
+            };
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
+            window.addEventListener('pointercancel', onUp);
+          }, true);
+          labelsEl.appendChild(el);
+        });
+      }
+
+      renderMobileDockPreview(dockEl, true);
 
       const activeBtn = buttons.find(b => b.id === activePreviewBtnId) || buttons.find(b => b.id === selectedId);
       if (activeBtn) {
@@ -1973,8 +2189,10 @@
         while (activeFoodGroup.children.length) activeFoodGroup.remove(activeFoodGroup.children[0]);
         activePreviewBtnId = null;
         statusEl.textContent = buttons.length
-          ? 'Drag any Virtual Button to reposition it, or click to view its 3D model above'
-          : '3D Studio ready — click + Add Virtual Button or Place Buttons to add 3D dishes';
+          ? (isMobile
+              ? 'Tap any Mobile Screen Button below to preview its 3D model'
+              : 'Drag any Virtual Button to reposition it, or click to view its 3D model above')
+          : '3D Studio ready — click + Add button or Place Buttons to add 3D dishes';
       }
     }
 
@@ -2155,7 +2373,11 @@
       mesh.position.set((mp.x - 0.5) * w, CATALOGUE_SURFACE_Y + mp.h, (mp.y - 0.5) * h);
       activeFoodGroup.add(mesh);
       document.querySelectorAll('.ar-vbtn-3d').forEach(el => el.classList.toggle('active', Number(el.dataset.id) === b.id));
-      document.getElementById('preview-status').textContent = `Showing 3D: ${b.label} — drag the button or the 3D model to reposition`;
+      document.querySelectorAll('.ar-vbtn-3d').forEach(el => el.classList.toggle('active', Number(el.dataset.id) === b.id));
+      document.querySelectorAll('#studio-mobile-dock .mobile-dock-btn').forEach(el => el.classList.toggle('active', Number(el.dataset.id) === b.id));
+      document.getElementById('preview-status').textContent = buttonConcept === 'mobile'
+        ? `Showing 3D: ${b.label} — tap a button below or drag the 3D model to reposition`
+        : `Showing 3D: ${b.label} — drag the button or the 3D model to reposition`;
     }
 
     // ---------- EXPORT MOBILE MINDAR HTML & QR ----------
@@ -2164,12 +2386,22 @@
       if (!warn) return;
       const val = (url || '').trim();
       const isLocal = /^file:\/\//i.test(val) || /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:|\/|$)/i.test(val);
+      const hasDuplicateSuffix = /index(%20|\s|\()+\d+\)?\.html/i.test(val);
+      const isSameAsStudio = /^https:\/\//i.test(window.location.href) && val &&
+        val.replace(/\/+$/, '').toLowerCase() === window.location.href.split('#')[0].split('?')[0].replace(/\/+$/, '').toLowerCase();
+
       if (!val || isLocal) {
         warn.style.display = 'block';
-        warn.textContent = 'Note: Phones cannot open localhost / 127.0.0.1 / file:// links (and the editor studio is not the mobile camera). Host your downloaded index.html + targets.mind on HTTPS (e.g. Netlify Drop) and paste that URL here.';
+        warn.textContent = 'Note: Phones cannot open localhost / 127.0.0.1 / file:// links. Upload your downloaded AR viewer (ar.html or index.html) + matching targets.mind to Vercel or Netlify Drop and paste that HTTPS URL here.';
       } else if (!/^https:\/\//i.test(val)) {
         warn.style.display = 'block';
         warn.textContent = 'Mobile cameras require an https:// link to open the webcam for MindAR.';
+      } else if (hasDuplicateSuffix) {
+        warn.style.display = 'block';
+        warn.textContent = 'Warning: That URL looks like a renamed copy (e.g. "index 1.html"). Make sure you did NOT accidentally upload this Studio editor file! Download the AR Viewer as "ar.html" (or "index.html" in a fresh folder) + matching "targets.mind", upload them, and paste that URL.';
+      } else if (isSameAsStudio) {
+        warn.style.display = 'block';
+        warn.textContent = 'Warning: This URL points to the Studio Editor itself, not the mobile AR camera viewer. Upload the downloaded ar.html (or standalone AR index.html) + targets.mind and paste that link here.';
       } else {
         warn.style.display = 'none';
         warn.textContent = '';
@@ -2188,7 +2420,12 @@
         return;
       }
       try {
-        new QRCode(qrBox, { text: targetUrl || window.location.href, width: 170, height: 170 });
+        new QRCode(qrBox, {
+          text: targetUrl || window.location.href,
+          width: 184,
+          height: 184,
+          correctLevel: QRCode.CorrectLevel.M
+        });
       } catch (err) {
         qrBox.style.color = '#0f172a';
         qrBox.style.fontSize = '12px';
@@ -2196,10 +2433,111 @@
       }
     }
 
+    function downloadQrPng() {
+      const qrBox = document.getElementById('qr-box');
+      const canvas = qrBox && qrBox.querySelector('canvas');
+      const img = qrBox && qrBox.querySelector('img');
+      let dataUrl = '';
+      if (canvas) {
+        dataUrl = canvas.toDataURL('image/png');
+      } else if (img && img.src) {
+        dataUrl = img.src;
+      }
+      if (!dataUrl) {
+        showToast('Paste an HTTPS URL first to generate the QR code.');
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = 'foodiar-ar-qr.png';
+      a.click();
+      showToast('Downloaded QR code PNG — print or place it on your catalogue!');
+    }
+
+    async function compileTargetsMind() {
+      const statusEl = document.getElementById('mind-compile-status');
+      const btn = document.getElementById('btn-compile-mind');
+      const setMindStatus = (msg, isError = false) => {
+        if (!statusEl) return;
+        statusEl.style.display = 'block';
+        statusEl.style.color = isError ? '#fca5a5' : '#cbd5e1';
+        statusEl.style.borderColor = isError ? 'rgba(239,68,68,0.4)' : 'var(--border)';
+        statusEl.innerHTML = msg;
+      };
+
+      if (!catalogueImg || !catalogueImg.naturalWidth || !catalogueImg.naturalHeight) {
+        setMindStatus('Upload a catalogue image/PDF or create a menu card first.', true);
+        return;
+      }
+
+      if (btn) btn.disabled = true;
+      setMindStatus('Loading MindAR image compiler… (first load takes a few seconds)');
+
+      try {
+        let CompilerCtor = window.MINDAR && window.MINDAR.IMAGE && window.MINDAR.IMAGE.Compiler;
+        if (!CompilerCtor) {
+          try {
+            const mod = await import('https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js');
+            CompilerCtor = mod && (mod.Compiler || (mod.default && mod.default.Compiler));
+          } catch (_) {
+            // Try global script tag fallback
+            await loadScriptOnce('https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js');
+            CompilerCtor = window.MINDAR && window.MINDAR.IMAGE && window.MINDAR.IMAGE.Compiler;
+          }
+        }
+
+        if (!CompilerCtor) {
+          throw new Error('Compiler unavailable');
+        }
+
+        setMindStatus('Preparing catalogue image for AR tracking…');
+        // Draw catalogue into a clean offscreen image (resized for fast reliable compilation)
+        const maxDim = 1024;
+        const scale = Math.min(1, maxDim / Math.max(catalogueImg.naturalWidth, catalogueImg.naturalHeight));
+        const off = document.createElement('canvas');
+        off.width = Math.max(64, Math.round(catalogueImg.naturalWidth * scale));
+        off.height = Math.max(64, Math.round(catalogueImg.naturalHeight * scale));
+        const ctx = off.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, off.width, off.height);
+        ctx.drawImage(catalogueImg, 0, 0, off.width, off.height);
+
+        const imgForCompile = new Image();
+        await new Promise((resolve, reject) => {
+          imgForCompile.onload = resolve;
+          imgForCompile.onerror = reject;
+          imgForCompile.src = off.toDataURL('image/jpeg', 0.92);
+        });
+
+        const compiler = new CompilerCtor();
+        await compiler.compileImageTargets([imgForCompile], (progress) => {
+          setMindStatus(`Compiling targets.mind… ${Math.round(progress)}%`);
+        });
+        const exportedBuffer = await compiler.exportData();
+        const blob = new Blob([exportedBuffer], { type: 'application/octet-stream' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'targets.mind';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+        setMindStatus('✅ Downloaded matching <strong>targets.mind</strong>! Upload it in the same folder as your AR viewer (<code>index.html</code> / <code>ar.html</code>).');
+        showToast('Downloaded matching targets.mind!');
+      } catch (err) {
+        console.error('MindAR compile failed:', err);
+        setMindStatus(
+          'Could not run the in-browser compiler (internet / browser restriction). Compile your menu image using the official <a href="https://hiukim.github.io/mind-ar-js-doc/tools/compile/" target="_blank" rel="noopener" style="color:#f59e0b; text-decoration:underline;">MindAR Compiler tool</a> and download <code>targets.mind</code>.',
+          true
+        );
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
     function openExportModal() {
       const inp = document.getElementById('qr-url-input');
       if (!inp.value && /^https:\/\//i.test(window.location.href)) {
-        inp.value = window.location.href;
+        // Suggest sibling ar.html path instead of pointing QR back at the Studio editor
+        inp.value = window.location.href.split('#')[0].split('?')[0].replace(/\/[^/]*$/, '/ar.html');
       }
       renderQR(inp.value);
       document.getElementById('export-modal').classList.add('open');
@@ -2248,18 +2586,27 @@
         <a-sphere color="#ffffff" radius="0.14" scale="1 1 0.45" position="0.14 0.04 0.10"></a-sphere>`;
     }
 
-    function downloadMindAR() {
+    function downloadMindAR(filename = 'index.html', conceptOverride) {
+      const exportConcept = (conceptOverride === 'mobile' || conceptOverride === 'virtual')
+        ? conceptOverride
+        : buttonConcept;
+      const isMobile = exportConcept === 'mobile';
+
+      if (!buttons.length) {
+        const proceed = confirm(`You have not placed any ${isMobile ? 'Mobile Screen Buttons' : 'Virtual Buttons'} yet. Export an empty AR viewer anyway?`);
+        if (!proceed) return;
+      }
       const targetH = 1.0 / (catalogueAspect || 1.42);
       const buttonLabels = buttons.map(b => b.label);
 
-      const vbtnsXml = buttons.map((b, i) => {
+      const vbtnsXml = isMobile ? '' : buttons.map((b, i) => {
         const ax = ((b.x - 0.5) * 1.0).toFixed(3);
         const ay = ((0.5 - b.y) * targetH).toFixed(3);
         const safeLabel = escapeXmlAttr(b.label);
         return `
-      <a-entity id="vbtn-${i}" position="${ax} ${ay} 0.02" visible="false">
-        <a-plane class="clickable" id="vbtn-hit-${i}" data-index="${i}" width="0.26" height="0.09" color="#f59e0b" material="side: double; opacity: 0.94"></a-plane>
-        <a-text value="${safeLabel}" align="center" color="#0f172a" width="1.05" position="0 0 0.012"></a-text>
+      <a-entity id="vbtn-${i}" position="${ax} ${ay} 0.025" visible="false">
+        <a-plane id="vbtn-hit-${i}" data-index="${i}" width="0.28" height="0.10" color="#f59e0b" material="side: double; opacity: 0.94"></a-plane>
+        <a-text value="${safeLabel}" align="center" color="#0f172a" width="1.1" position="0 0 0.012"></a-text>
       </a-entity>`;
       }).join('');
 
@@ -2267,7 +2614,7 @@
         const mp = getModelPos(b);
         const ax = ((mp.x - 0.5) * 1.0).toFixed(3);
         const ay = ((0.5 - mp.y) * targetH).toFixed(3);
-        const az = (0.02 + Math.max(0, mp.h) * 0.45).toFixed(3);
+        const az = (0.025 + Math.max(0, mp.h) * 0.45).toFixed(3);
         const s = (b.scale * 0.25).toFixed(3);
         return `
       <a-entity id="model-${i}" position="${ax} ${ay} ${az}" visible="false" scale="${s} ${s} ${s}"
@@ -2276,95 +2623,155 @@
       </a-entity>`;
       }).join('');
 
+      const dockBtnsHtml = isMobile ? buttons.map((b, i) =>
+        `<button type="button" class="ar-dock-btn" id="dock-btn-${i}" data-index="${i}">${escapeHtml(b.label)}</button>`
+      ).join('') : '';
+
+      const dockCss = isMobile ? `
+    #ar-ui {
+      position: fixed; bottom: max(20px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 20;
+      display: none; gap: 8px; align-items: center;
+      background: rgba(15,23,42,0.92); backdrop-filter: blur(12px);
+      padding: 10px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2);
+      max-width: 94vw; overflow-x: auto; -webkit-overflow-scrolling: touch;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+    }
+    .ar-dock-btn {
+      background: #334155; color: #f8fafc; border: 1px solid rgba(255,255,255,0.16);
+      padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 700;
+      cursor: pointer; white-space: nowrap; transition: 0.15s;
+    }
+    .ar-dock-btn.active { background: #10b981; color: #062b1f; border-color: #10b981; }` : '';
+
+      const sceneInteractionAttrs = isMobile ? '' : `
+    cursor="rayOrigin: mouse; fuse: false"
+    raycaster="objects: .clickable; far: 100"`;
+
+      const dockDiv = isMobile ? `<div id="ar-ui">${dockBtnsHtml}</div>` : '';
+      const conceptLabel = isMobile ? 'Mobile Screen Buttons' : 'Virtual Buttons';
+      const foundPrompt = isMobile
+        ? 'Catalogue found! Tap a button below'
+        : 'Catalogue found! Tap a button on the menu';
+
       const count = buttons.length;
       const labelsJson = JSON.stringify(buttonLabels).replace(/</g, '\\u003c');
       const html = `<!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Foodiar – MindAR Catalogue</title>
+  <title>Foodiar – MindAR (${conceptLabel})</title>
   <link rel="icon" href="data:," />
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"><\/script>
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"><\/script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { overflow: hidden; font-family: system-ui, -apple-system, sans-serif; background: #0f172a; }
+    #pill {
+      position: fixed; top: max(16px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 20;
+      background: rgba(15,23,42,0.88); color: #fff; padding: 9px 16px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; border: 1px solid rgba(255,255,255,0.2);
+      white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }${dockCss}
+  </style>
 <\/head>
-<body style="margin:0;overflow:hidden;font-family:system-ui,sans-serif;background:#0f172a;">
-  <div id="pill" style="position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:20;background:rgba(15,23,42,0.88);color:#fff;padding:8px 16px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid rgba(255,255,255,0.18);white-space:nowrap;">Point camera at catalogue</div>
+<body>
+  <div id="pill">Starting camera…</div>
+  ${dockDiv}
   <a-scene
-    mindar-image="imageTargetSrc: ./targets.mind; uiScanning: yes;"
+    id="ar-scene"
+    mindar-image="imageTargetSrc: ./targets.mind; uiScanning: yes; filterMinCF: 0.001; filterBeta: 0.01;"
     color-space="sRGB"
     renderer="colorManagement: true, physicallyCorrectLights"
     vr-mode-ui="enabled: false"
-    device-orientation-permission-ui="enabled: false"
-    cursor="rayOrigin: mouse; fuse: false"
-    raycaster="objects: .clickable; far: 100"
+    device-orientation-permission-ui="enabled: false"${sceneInteractionAttrs}
   >
     <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
     <a-entity id="target" mindar-image-target="targetIndex: 0">
-      <a-light type="ambient" intensity="1.3"></a-light>
+      <a-light type="ambient" intensity="1.35"></a-light>
       <a-light type="directional" position="1 2 2" intensity="1.5"></a-light>
       ${vbtnsXml}
       ${modelsXml}
     </a-entity>
   </a-scene>
   <script>
+    const sceneEl = document.getElementById('ar-scene');
     const pill = document.getElementById('pill');
     const target = document.getElementById('target');
+    const arUi = document.getElementById('ar-ui');
     const labels = ${labelsJson};
     const count = ${count};
+    const isMobileHud = ${isMobile ? 'true' : 'false'};
     let targetActive = false;
     let activeIdx = -1;
 
-    function resetModels() {
-      activeIdx = -1;
+    function setPill(text, bg) {
+      pill.textContent = text;
+      pill.style.background = bg;
+    }
+
+    function applySelection(nextIdx) {
+      activeIdx = nextIdx;
       for (let j = 0; j < count; j++) {
         const model = document.getElementById('model-' + j);
         const hit = document.getElementById('vbtn-hit-' + j);
-        if (model) model.setAttribute('visible', false);
-        if (hit) hit.setAttribute('color', '#f59e0b');
+        const dock = document.getElementById('dock-btn-' + j);
+        const isSelected = j === nextIdx;
+        if (model) model.setAttribute('visible', isSelected);
+        if (hit) hit.setAttribute('color', isSelected ? '#10b981' : '#f59e0b');
+        if (dock) dock.classList.toggle('active', isSelected);
+      }
+      if (nextIdx >= 0) {
+        setPill('Showing 3D: ' + labels[nextIdx] + ' (tap again to hide)', '#059669');
+      } else if (targetActive) {
+        setPill(count ? '${foundPrompt}' : 'Catalogue found!', '#16a34a');
       }
     }
 
     function setButtonsVisible(show) {
-      for (let j = 0; j < count; j++) {
-        const btn = document.getElementById('vbtn-' + j);
-        if (btn) btn.setAttribute('visible', show);
+      if (!isMobileHud) {
+        for (let j = 0; j < count; j++) {
+          const btn = document.getElementById('vbtn-' + j);
+          const hit = document.getElementById('vbtn-hit-' + j);
+          if (btn) btn.setAttribute('visible', show);
+          if (hit) hit.classList.toggle('clickable', show);
+        }
+      } else if (arUi) {
+        arUi.style.display = (show && count > 0) ? 'flex' : 'none';
       }
     }
 
+    sceneEl.addEventListener('arReady', () => {
+      setPill('Point camera at your catalogue', 'rgba(15,23,42,0.88)');
+    });
+
+    sceneEl.addEventListener('arError', () => {
+      setPill('Camera/targets.mind error — allow camera & use HTTPS', '#dc2626');
+    });
+
     target.addEventListener('targetFound', () => {
       targetActive = true;
-      resetModels();
       setButtonsVisible(true);
-      pill.textContent = count ? 'Catalogue found! Tap a virtual button' : 'Catalogue found!';
-      pill.style.background = '#16a34a';
+      applySelection(-1);
     });
 
     target.addEventListener('targetLost', () => {
       targetActive = false;
-      resetModels();
+      applySelection(-1);
       setButtonsVisible(false);
-      pill.textContent = 'Point camera at catalogue';
-      pill.style.background = 'rgba(15,23,42,0.88)';
+      setPill('Point camera at your catalogue', 'rgba(15,23,42,0.88)');
     });
 
     for (let i = 0; i < count; i++) {
       const hit = document.getElementById('vbtn-hit-' + i);
-      if (!hit) continue;
-      hit.addEventListener('click', () => {
+      const dock = document.getElementById('dock-btn-' + i);
+      const toggle = () => {
         if (!targetActive) return;
-        const nextIdx = activeIdx === i ? -1 : i;
-        activeIdx = nextIdx;
-        for (let j = 0; j < count; j++) {
-          const model = document.getElementById('model-' + j);
-          const btnHit = document.getElementById('vbtn-hit-' + j);
-          const isSelected = j === nextIdx;
-          if (model) model.setAttribute('visible', isSelected);
-          if (btnHit) btnHit.setAttribute('color', isSelected ? '#10b981' : '#f59e0b');
-        }
-        pill.textContent = nextIdx >= 0 ? ('Showing 3D: ' + labels[nextIdx]) : 'Tap a virtual button';
-        pill.style.background = nextIdx >= 0 ? '#059669' : '#16a34a';
-      });
+        applySelection(activeIdx === i ? -1 : i);
+      };
+      if (hit) hit.addEventListener('click', toggle);
+      if (dock) dock.addEventListener('click', toggle);
     }
   <\/script>
 <\/body>
@@ -2372,8 +2779,10 @@
 
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-      a.download = 'index.html';
+      a.download = filename;
       a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+      showToast(`Downloaded ${conceptLabel} viewer as "${filename}" — upload it with targets.mind!`);
     }
   </script>
 </body>
