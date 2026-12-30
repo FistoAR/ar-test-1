@@ -69,8 +69,9 @@
       // Immediately inject strict CSS so NO Studio UI or A-Frame VR button can ever appear
       var style = document.createElement('style');
       style.textContent =
-        'html.ar-only-mode,html.ar-only-mode body{margin:0!important;padding:0!important;width:100%!important;height:100%!important;height:100dvh!important;overflow:hidden!important;background:transparent!important;}' +
+        'html.ar-only-mode,html.ar-only-mode body{display:block!important;margin:0!important;padding:0!important;width:100%!important;height:100%!important;height:100dvh!important;overflow:hidden!important;background:transparent!important;}' +
         'html.ar-only-mode a-scene,html.ar-only-mode .a-canvas{background:transparent!important;}' +
+        'html.ar-only-mode video{visibility:visible!important;opacity:1!important;display:block!important;}' +
         'html.ar-only-mode header,html.ar-only-mode .workspace,html.ar-only-mode #upload-overlay,html.ar-only-mode .modal-bg,html.ar-only-mode #app-toast,' +
         'html.ar-only-mode .a-enter-vr,html.ar-only-mode .a-enter-vr-button,html.ar-only-mode .a-enter-ar,html.ar-only-mode .a-enter-ar-button' +
         '{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;width:0!important;height:0!important;overflow:hidden!important;}' +
@@ -159,7 +160,7 @@
             var sceneAttrs = isMobile ? '' : ' cursor="rayOrigin: mouse; fuse: false" raycaster="objects: .clickable; far: 100"';
             var sceneWrap = document.createElement('div');
             sceneWrap.innerHTML =
-              '<a-scene id="ar-scene" mindar-image="imageTargetSrc: ./targets.mind; uiScanning: yes; filterMinCF: 0.001; filterBeta: 0.01;" color-space="sRGB" renderer="alpha: true, colorManagement: true, physicallyCorrectLights" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false"' + sceneAttrs + '>' +
+              '<a-scene id="ar-scene" mindar-image="imageTargetSrc: ./targets.mind; uiScanning: yes; filterMinCF: 0.001; filterBeta: 0.01;" color-space="sRGB" renderer="alpha: true; antialias: true; colorManagement: true; physicallyCorrectLights: true;" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false"' + sceneAttrs + '>' +
               '<a-camera position="0 0 0" look-controls="enabled: false"></a-camera>' +
               '<a-entity id="target" mindar-image-target="targetIndex: 0">' +
               '<a-light type="ambient" intensity="1.35"></a-light>' +
@@ -211,18 +212,28 @@
             }
 
             sceneEl.addEventListener('arReady', function () {
-              // Ensure camera video is visible and playing (especially on iOS Safari)
-              var vids = document.querySelectorAll('video');
-              for (var vi = 0; vi < vids.length; vi++) {
-                vids[vi].setAttribute('playsinline', '');
-                vids[vi].setAttribute('webkit-playsinline', '');
-                vids[vi].muted = true;
-                vids[vi].style.visibility = 'visible';
-                vids[vi].style.display = 'block';
-                if (vids[vi].paused && vids[vi].play) {
-                  vids[vi].play().catch(function () {});
-                }
+              // Force WebGL canvas transparent so live camera video shows cleanly behind it
+              if (sceneEl.renderer && sceneEl.renderer.setClearColor) {
+                sceneEl.renderer.setClearColor(0x000000, 0);
               }
+              // Ensure camera video is visible and playing (Android Chrome & iOS Safari)
+              var ensureVideo = function () {
+                var vids = document.querySelectorAll('video');
+                for (var vi = 0; vi < vids.length; vi++) {
+                  vids[vi].setAttribute('playsinline', '');
+                  vids[vi].setAttribute('webkit-playsinline', '');
+                  vids[vi].muted = true;
+                  vids[vi].style.visibility = 'visible';
+                  vids[vi].style.opacity = '1';
+                  vids[vi].style.display = 'block';
+                  if (vids[vi].paused && vids[vi].play) {
+                    vids[vi].play().catch(function () {});
+                  }
+                }
+              };
+              ensureVideo();
+              setTimeout(ensureVideo, 400);
+              setTimeout(ensureVideo, 1200);
               setPill('Point camera at your menu card', 'rgba(15,23,42,0.88)');
             });
             sceneEl.addEventListener('arError', function () {
@@ -3057,7 +3068,7 @@
     id="ar-scene"
     mindar-image="imageTargetSrc: ./targets.mind; uiScanning: yes; filterMinCF: 0.001; filterBeta: 0.01;"
     color-space="sRGB"
-    renderer="alpha: true, colorManagement: true, physicallyCorrectLights"
+    renderer="alpha: true; antialias: true; colorManagement: true; physicallyCorrectLights: true;"
     vr-mode-ui="enabled: false"
     device-orientation-permission-ui="enabled: false"${sceneInteractionAttrs}
   >
@@ -3117,6 +3128,18 @@
     }
 
     sceneEl.addEventListener('arReady', () => {
+      if (sceneEl.renderer && sceneEl.renderer.setClearColor) {
+        sceneEl.renderer.setClearColor(0x000000, 0);
+      }
+      document.querySelectorAll('video').forEach(v => {
+        v.setAttribute('playsinline', '');
+        v.setAttribute('webkit-playsinline', '');
+        v.muted = true;
+        v.style.visibility = 'visible';
+        v.style.opacity = '1';
+        v.style.display = 'block';
+        if (v.paused && v.play) v.play().catch(() => {});
+      });
       setPill('Point camera at your catalogue', 'rgba(15,23,42,0.88)');
     });
 
