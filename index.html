@@ -6,11 +6,24 @@
   <title>Foodiar – Full MindAR Virtual Button Studio</title>
   <link rel="icon" href="data:," />
   <script>
-    // Direct Mobile AR Camera Mode: when opened via QR code (#ar=<config>), launch
-    // the full-screen MindAR camera viewer immediately BEFORE loading Studio Three.js.
+    // Direct Mobile AR Camera Mode: when opened via QR code (#ar=<config>), hide/remove
+    // ALL Studio UI and mount ONLY the full-screen MindAR camera viewer + buttons.
     (function () {
       var hash = window.location.hash || '';
       if (hash.indexOf('#ar=') !== 0) return;
+
+      var cfg;
+      try {
+        var b64 = hash.slice(4).replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        cfg = JSON.parse(decodeURIComponent(escape(atob(b64))));
+      } catch (e) {
+        return;
+      }
+      if (!cfg || typeof cfg !== 'object') return;
+
+      window.__FOODIAR_AR_MODE__ = true;
+      document.documentElement.classList.add('ar-only-mode');
 
       function escAttr(str) {
         return String(str || '')
@@ -53,105 +66,198 @@
                '<a-sphere color="#ffffff" radius="0.14" scale="1 1 0.45" position="0.14 0.04 0.10"></a-sphere>';
       }
 
-      var cfg;
-      try {
-        var b64 = hash.slice(4).replace(/-/g, '+').replace(/_/g, '/');
-        while (b64.length % 4) b64 += '=';
-        cfg = JSON.parse(decodeURIComponent(escape(atob(b64))));
-      } catch (e) {
-        return;
-      }
-      if (!cfg || typeof cfg !== 'object') return;
+      // Immediately inject strict CSS so NO Studio UI or A-Frame VR button can ever appear
+      var style = document.createElement('style');
+      style.textContent =
+        'html.ar-only-mode,html.ar-only-mode body{margin:0!important;padding:0!important;width:100%!important;height:100%!important;height:100dvh!important;overflow:hidden!important;background:#000!important;}' +
+        'html.ar-only-mode header,html.ar-only-mode .workspace,html.ar-only-mode #upload-overlay,html.ar-only-mode .modal-bg,html.ar-only-mode #app-toast,' +
+        'html.ar-only-mode .a-enter-vr,html.ar-only-mode .a-enter-vr-button,html.ar-only-mode .a-enter-ar,html.ar-only-mode .a-enter-ar-button' +
+        '{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;width:0!important;height:0!important;overflow:hidden!important;}' +
+        '#ar-pill{position:fixed;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:999999;background:rgba(15,23,42,0.88);color:#fff;padding:9px 16px;border-radius:999px;font:700 13px/1.2 system-ui,-apple-system,sans-serif;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;box-shadow:0 8px 24px rgba(0,0,0,0.35);}' +
+        '#ar-ui{position:fixed;bottom:max(28px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:999999;display:none;gap:8px;align-items:center;flex-wrap:nowrap;background:rgba(15,23,42,0.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:10px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);width:max-content;max-width:94vw;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;box-shadow:0 12px 30px rgba(0,0,0,0.45);}' +
+        '#ar-ui::-webkit-scrollbar{display:none;}' +
+        '.ar-dock-btn{flex:0 0 auto;background:#334155;color:#f8fafc;border:1px solid rgba(255,255,255,0.16);padding:10px 16px;border-radius:999px;font:700 13px/1 system-ui,-apple-system,sans-serif;cursor:pointer;white-space:nowrap;transition:0.15s;}' +
+        '.ar-dock-btn.active{background:#10b981;color:#062b1f;border-color:#10b981;}';
+      document.head.appendChild(style);
 
-      window.__FOODIAR_AR_MODE__ = true;
+      function loadScript(src, cb) {
+        var s = document.createElement('script');
+        s.src = src;
+        s.async = false;
+        s.onload = cb;
+        s.onerror = cb;
+        document.head.appendChild(s);
+      }
+
       var isMobile = cfg.c === 'm';
       var aspect = (typeof cfg.a === 'number' && cfg.a > 0.1) ? cfg.a : 1.42;
       var targetH = 1.0 / aspect;
       var items = Array.isArray(cfg.b) ? cfg.b : [];
       var labels = items.map(function (b) { return String(b.l || 'Dish'); });
 
-      var vbtnsXml = '';
-      var modelsXml = '';
-      var dockBtnsHtml = '';
-      for (var i = 0; i < items.length; i++) {
-        var b = items[i] || {};
-        var bx = (typeof b.x === 'number') ? b.x : 0.5;
-        var by = (typeof b.y === 'number') ? b.y : 0.5;
-        var mx = (typeof b.mx === 'number') ? b.mx : bx;
-        var my = (typeof b.my === 'number') ? b.my : by;
-        var mh = (typeof b.h === 'number' && b.h > 0) ? b.h : 0;
-        var sc = (typeof b.s === 'number' && b.s > 0) ? b.s : 1.0;
-        var lbl = String(b.l || ('Dish ' + (i + 1)));
+      document.title = 'Foodiar – AR (' + (isMobile ? 'Mobile Screen Buttons' : 'Virtual Buttons') + ')';
 
-        if (!isMobile) {
-          var vax = ((bx - 0.5) * 1.0).toFixed(3);
-          var vay = ((0.5 - by) * targetH).toFixed(3);
-          vbtnsXml += '<a-entity id="vbtn-' + i + '" position="' + vax + ' ' + vay + ' 0.025" visible="false">' +
-            '<a-plane id="vbtn-hit-' + i + '" data-index="' + i + '" width="0.28" height="0.10" color="#f59e0b" material="side: double; opacity: 0.94"></a-plane>' +
-            '<a-text value="' + escAttr(lbl) + '" align="center" color="#0f172a" width="1.1" position="0 0 0.012"></a-text>' +
-            '</a-entity>';
-        } else {
-          dockBtnsHtml += '<button type="button" class="ar-dock-btn" id="dock-btn-' + i + '" data-index="' + i + '">' + escHtml(lbl) + '</button>';
+      function mountArViewer() {
+        // Delete ALL Studio DOM nodes so only AR camera + buttons exist
+        document.body.innerHTML = '';
+
+        var pill = document.createElement('div');
+        pill.id = 'ar-pill';
+        pill.textContent = 'Starting camera…';
+        document.body.appendChild(pill);
+
+        var vbtnsXml = '';
+        var modelsXml = '';
+        var arUi = null;
+
+        if (isMobile) {
+          arUi = document.createElement('div');
+          arUi.id = 'ar-ui';
+          document.body.appendChild(arUi);
         }
 
-        var max = ((mx - 0.5) * 1.0).toFixed(3);
-        var may = ((0.5 - my) * targetH).toFixed(3);
-        var maz = (0.025 + mh * 0.45).toFixed(3);
-        var ms = (sc * 0.25).toFixed(3);
-        modelsXml += '<a-entity id="model-' + i + '" position="' + max + ' ' + may + ' ' + maz + '" visible="false" scale="' + ms + ' ' + ms + ' ' + ms + '" ' +
-          'animation="property: rotation; to: 0 0 360; loop: true; dur: 8000; easing: linear">' +
-          foodXml(b.m) + '</a-entity>';
+        for (var i = 0; i < items.length; i++) {
+          var b = items[i] || {};
+          var bx = (typeof b.x === 'number') ? b.x : 0.5;
+          var by = (typeof b.y === 'number') ? b.y : 0.5;
+          var mx = (typeof b.mx === 'number') ? b.mx : bx;
+          var my = (typeof b.my === 'number') ? b.my : by;
+          var mh = (typeof b.h === 'number' && b.h > 0) ? b.h : 0;
+          var sc = (typeof b.s === 'number' && b.s > 0) ? b.s : 1.0;
+          var lbl = String(b.l || ('Dish ' + (i + 1)));
+
+          if (!isMobile) {
+            var vax = ((bx - 0.5) * 1.0).toFixed(3);
+            var vay = ((0.5 - by) * targetH).toFixed(3);
+            vbtnsXml += '<a-entity id="vbtn-' + i + '" position="' + vax + ' ' + vay + ' 0.025" visible="false">' +
+              '<a-plane id="vbtn-hit-' + i + '" data-index="' + i + '" width="0.28" height="0.10" color="#f59e0b" material="side: double; opacity: 0.94"></a-plane>' +
+              '<a-text value="' + escAttr(lbl) + '" align="center" color="#0f172a" width="1.1" position="0 0 0.012"></a-text>' +
+              '</a-entity>';
+          } else {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'ar-dock-btn';
+            btn.id = 'dock-btn-' + i;
+            btn.setAttribute('data-index', String(i));
+            btn.textContent = lbl;
+            arUi.appendChild(btn);
+          }
+
+          var max = ((mx - 0.5) * 1.0).toFixed(3);
+          var may = ((0.5 - my) * targetH).toFixed(3);
+          var maz = (0.025 + mh * 0.45).toFixed(3);
+          var ms = (sc * 0.25).toFixed(3);
+          modelsXml += '<a-entity id="model-' + i + '" position="' + max + ' ' + may + ' ' + maz + '" visible="false" scale="' + ms + ' ' + ms + ' ' + ms + '" ' +
+            'animation="property: rotation; to: 0 0 360; loop: true; dur: 8000; easing: linear">' +
+            foodXml(b.m) + '</a-entity>';
+        }
+
+        // Load A-Frame then MindAR cleanly (no Three.js r128 conflict!)
+        loadScript('https://aframe.io/releases/1.5.0/aframe.min.js', function () {
+          loadScript('https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js', function () {
+            var sceneAttrs = isMobile ? '' : ' cursor="rayOrigin: mouse; fuse: false" raycaster="objects: .clickable; far: 100"';
+            var sceneWrap = document.createElement('div');
+            sceneWrap.innerHTML =
+              '<a-scene id="ar-scene" mindar-image="imageTargetSrc: ./targets.mind; uiScanning: yes; filterMinCF: 0.001; filterBeta: 0.01;" color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false"' + sceneAttrs + '>' +
+              '<a-camera position="0 0 0" look-controls="enabled: false"></a-camera>' +
+              '<a-entity id="target" mindar-image-target="targetIndex: 0">' +
+              '<a-light type="ambient" intensity="1.35"></a-light>' +
+              '<a-light type="directional" position="1 2 2" intensity="1.5"></a-light>' +
+              vbtnsXml + modelsXml + '</a-entity></a-scene>';
+            document.body.appendChild(sceneWrap.firstChild);
+
+            var sceneEl = document.getElementById('ar-scene');
+            var target = document.getElementById('target');
+            var count = items.length;
+            var targetActive = false;
+            var activeIdx = -1;
+            var foundPrompt = isMobile ? 'Menu found! Tap a button below' : 'Menu found! Tap a button on the menu';
+
+            function setPill(text, bg) {
+              pill.textContent = text;
+              pill.style.background = bg;
+            }
+
+            function applySel(nextIdx) {
+              activeIdx = nextIdx;
+              for (var j = 0; j < count; j++) {
+                var m = document.getElementById('model-' + j);
+                var h = document.getElementById('vbtn-hit-' + j);
+                var d = document.getElementById('dock-btn-' + j);
+                var isSel = j === nextIdx;
+                if (m) m.setAttribute('visible', isSel);
+                if (h) h.setAttribute('color', isSel ? '#10b981' : '#f59e0b');
+                if (d) d.classList.toggle('active', isSel);
+              }
+              if (nextIdx >= 0) {
+                setPill('Showing 3D: ' + labels[nextIdx] + ' (tap again to hide)', '#059669');
+              } else if (targetActive) {
+                setPill(count ? foundPrompt : 'Menu found!', '#16a34a');
+              }
+            }
+
+            function setBtns(show) {
+              if (!isMobile) {
+                for (var j = 0; j < count; j++) {
+                  var btnEl = document.getElementById('vbtn-' + j);
+                  var hitEl = document.getElementById('vbtn-hit-' + j);
+                  if (btnEl) btnEl.setAttribute('visible', show);
+                  if (hitEl) hitEl.classList.toggle('clickable', show);
+                }
+              } else if (arUi) {
+                arUi.style.display = (show && count > 0) ? 'flex' : 'none';
+              }
+            }
+
+            sceneEl.addEventListener('arReady', function () {
+              setPill('Point camera at your menu card', 'rgba(15,23,42,0.88)');
+            });
+            sceneEl.addEventListener('arError', function () {
+              setPill('Camera / targets.mind error — allow camera & check HTTPS', '#dc2626');
+            });
+            target.addEventListener('targetFound', function () {
+              targetActive = true;
+              setBtns(true);
+              applySel(-1);
+            });
+            target.addEventListener('targetLost', function () {
+              targetActive = false;
+              applySel(-1);
+              setBtns(false);
+              setPill('Point camera at your menu card', 'rgba(15,23,42,0.88)');
+            });
+
+            for (var k = 0; k < count; k++) {
+              (function (idx) {
+                var h = document.getElementById('vbtn-hit-' + idx);
+                var d = document.getElementById('dock-btn-' + idx);
+                var tog = function () {
+                  if (!targetActive) return;
+                  applySel(activeIdx === idx ? -1 : idx);
+                };
+                if (h) h.addEventListener('click', tog);
+                if (d) d.addEventListener('click', tog);
+              })(k);
+            }
+          });
+        });
       }
 
-      var dockCss = isMobile
-        ? '#ar-ui{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:20;display:none;gap:8px;align-items:center;flex-wrap:nowrap;background:rgba(15,23,42,0.92);backdrop-filter:blur(12px);padding:10px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);width:max-content;max-width:94vw;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;box-shadow:0 12px 30px rgba(0,0,0,0.45);}' +
-          '#ar-ui::-webkit-scrollbar{display:none;}' +
-          '.ar-dock-btn{flex:0 0 auto;background:#334155;color:#f8fafc;border:1px solid rgba(255,255,255,0.16);padding:10px 16px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;transition:0.15s;}' +
-          '.ar-dock-btn.active{background:#10b981;color:#062b1f;border-color:#10b981;}'
-        : '';
-      var sceneAttrs = isMobile ? '' : ' cursor="rayOrigin: mouse; fuse: false" raycaster="objects: .clickable; far: 100"';
-      var dockDiv = isMobile ? '<div id="ar-ui">' + dockBtnsHtml + '</div>' : '';
-      var foundPrompt = isMobile ? 'Menu found! Tap a button below' : 'Menu found! Tap a button on the menu';
-      var labelsJson = JSON.stringify(labels).replace(/</g, '\\u003c');
-
-      var arHtml = '<!DOCTYPE html><html lang="en"><head>' +
-        '<meta charset="UTF-8" />' +
-        '<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />' +
-        '<title>Foodiar – MindAR (' + (isMobile ? 'Mobile Screen Buttons' : 'Virtual Buttons') + ')</title>' +
-        '<link rel="icon" href="data:," />' +
-        '<script src="https://aframe.io/releases/1.5.0/aframe.min.js"><\/script>' +
-        '<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"><\/script>' +
-        '<style>*{box-sizing:border-box;margin:0;padding:0;}body{overflow:hidden;font-family:system-ui,-apple-system,sans-serif;background:#0f172a;}' +
-        '#pill{position:fixed;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:20;background:rgba(15,23,42,0.88);color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;font-weight:700;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;box-shadow:0 8px 24px rgba(0,0,0,0.35);}' +
-        dockCss + '</style></head><body>' +
-        '<div id="pill">Starting camera…</div>' + dockDiv +
-        '<a-scene id="ar-scene" mindar-image="imageTargetSrc: ./targets.mind; uiScanning: yes; filterMinCF: 0.001; filterBeta: 0.01;" color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false"' + sceneAttrs + '>' +
-        '<a-camera position="0 0 0" look-controls="enabled: false"></a-camera>' +
-        '<a-entity id="target" mindar-image-target="targetIndex: 0">' +
-        '<a-light type="ambient" intensity="1.35"></a-light>' +
-        '<a-light type="directional" position="1 2 2" intensity="1.5"></a-light>' +
-        vbtnsXml + modelsXml + '</a-entity></a-scene>' +
-        '<script>(function(){' +
-        'var sceneEl=document.getElementById("ar-scene"),pill=document.getElementById("pill"),target=document.getElementById("target"),arUi=document.getElementById("ar-ui");' +
-        'var labels=' + labelsJson + ',count=' + items.length + ',isMobileHud=' + (isMobile ? 'true' : 'false') + ',targetActive=false,activeIdx=-1;' +
-        'function setPill(t,bg){pill.textContent=t;pill.style.background=bg;}' +
-        'function applySel(n){activeIdx=n;for(var j=0;j<count;j++){var m=document.getElementById("model-"+j),h=document.getElementById("vbtn-hit-"+j),d=document.getElementById("dock-btn-"+j),s=j===n;if(m)m.setAttribute("visible",s);if(h)h.setAttribute("color",s?"#10b981":"#f59e0b");if(d)d.classList.toggle("active",s);}if(n>=0)setPill("Showing 3D: "+labels[n]+" (tap again to hide)","#059669");else if(targetActive)setPill(count?"' + foundPrompt + '":"Menu found!","#16a34a");}' +
-        'function setBtns(show){if(!isMobileHud){for(var j=0;j<count;j++){var b=document.getElementById("vbtn-"+j),h=document.getElementById("vbtn-hit-"+j);if(b)b.setAttribute("visible",show);if(h)h.classList.toggle("clickable",show);}}else if(arUi){arUi.style.display=(show&&count>0)?"flex":"none";}}' +
-        'sceneEl.addEventListener("arReady",function(){setPill("Point camera at your menu card","rgba(15,23,42,0.88)");});' +
-        'sceneEl.addEventListener("arError",function(){setPill("Camera / targets.mind error — allow camera & check HTTPS","#dc2626");});' +
-        'target.addEventListener("targetFound",function(){targetActive=true;setBtns(true);applySel(-1);});' +
-        'target.addEventListener("targetLost",function(){targetActive=false;applySel(-1);setBtns(false);setPill("Point camera at your menu card","rgba(15,23,42,0.88)");});' +
-        'for(var i=0;i<count;i++){(function(idx){var h=document.getElementById("vbtn-hit-"+idx),d=document.getElementById("dock-btn-"+idx);var tog=function(){if(!targetActive)return;applySel(activeIdx===idx?-1:idx);};if(h)h.addEventListener("click",tog);if(d)d.addEventListener("click",tog);})(i);}' +
-        '})();<\/script></body></html>';
-
-      document.open();
-      document.write(arHtml);
-      document.close();
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', mountArViewer);
+      } else {
+        mountArViewer();
+      }
     })();
   </script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script>
+    // Only load Studio libraries when NOT in direct QR AR camera mode
+    if (!window.__FOODIAR_AR_MODE__) {
+      document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
+      document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>');
+      document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>');
+    }
+  </script>
   <style>
     :root {
       --bg: #0f172a;
@@ -2881,7 +2987,7 @@
 
       const dockCss = isMobile ? `
     #ar-ui {
-      position: fixed; bottom: max(20px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 20;
+      position: fixed; bottom: max(28px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 999999;
       display: none; gap: 8px; align-items: center; flex-wrap: nowrap;
       background: rgba(15,23,42,0.92); backdrop-filter: blur(12px);
       padding: 10px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2);
@@ -2920,8 +3026,9 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { overflow: hidden; font-family: system-ui, -apple-system, sans-serif; background: #0f172a; }
+    .a-enter-vr, .a-enter-vr-button, .a-enter-ar, .a-enter-ar-button { display: none !important; }
     #pill {
-      position: fixed; top: max(16px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 20;
+      position: fixed; top: max(16px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 999999;
       background: rgba(15,23,42,0.88); color: #fff; padding: 9px 16px; border-radius: 999px;
       font-size: 13px; font-weight: 700; border: 1px solid rgba(255,255,255,0.2);
       white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
