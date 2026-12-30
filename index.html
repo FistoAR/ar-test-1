@@ -1584,6 +1584,13 @@
                 </label>
                 <button class="btn" type="button" style="padding:5px 8px; font-size:10px;" onclick="clearPosterImage('logo', -1)">✕</button>
               </div>
+              <div>
+                <div class="slider-head">
+                  <label class="ctrl-label" style="margin:0;">Logo Size</label>
+                  <span class="val-pill"><span id="val-poster-logo-size">64</span>px</span>
+                </div>
+                <input type="range" id="poster-logo-size" min="28" max="150" step="2" value="64" oninput="updateCreatorPreview()" style="margin-bottom:2px;" />
+              </div>
               <div class="creator-row-2">
                 <div>
                   <label class="ctrl-label">Logo Text</label>
@@ -1621,8 +1628,27 @@
             </div>
 
             <div class="panel-card">
-              <div class="section-title">Poster Colors</div>
-              <div class="creator-row-2">
+              <div class="section-title">Overall Font &amp; Colors</div>
+              <div>
+                <label class="ctrl-label">Menu Font Style</label>
+                <select id="poster-font" onchange="updateCreatorPreview()">
+                  <option value="default">Bold Poster (Default)</option>
+                  <option value="sans">Modern Sans</option>
+                  <option value="serif">Classic Serif</option>
+                  <option value="rounded">Clean Rounded</option>
+                  <option value="mono">Vintage Typewriter</option>
+                  <option value="script">Cafe Script</option>
+                </select>
+              </div>
+              <div class="theme-swatches" style="margin-top:2px;">
+                <button class="theme-swatch" type="button" onclick="applyPosterQuickTheme('dark-gold')"><span class="swatch-dot" style="background:linear-gradient(135deg,#11151b 50%,#f59e0b 50%);"></span>Gold</button>
+                <button class="theme-swatch" type="button" onclick="applyPosterQuickTheme('royal-blue')"><span class="swatch-dot" style="background:linear-gradient(135deg,#0f2347 50%,#fbbf24 50%);"></span>Royal</button>
+                <button class="theme-swatch" type="button" onclick="applyPosterQuickTheme('emerald')"><span class="swatch-dot" style="background:linear-gradient(135deg,#062c22 50%,#34d399 50%);"></span>Emerald</button>
+                <button class="theme-swatch" type="button" onclick="applyPosterQuickTheme('crimson')"><span class="swatch-dot" style="background:linear-gradient(135deg,#3b0a10 50%,#fb923c 50%);"></span>Crimson</button>
+                <button class="theme-swatch" type="button" onclick="applyPosterQuickTheme('cream')"><span class="swatch-dot" style="background:linear-gradient(135deg,#fffbeb 50%,#b45309 50%);"></span>Cream</button>
+                <button class="theme-swatch" type="button" onclick="applyPosterQuickTheme('light')"><span class="swatch-dot" style="background:linear-gradient(135deg,#f8fafc 50%,#0f172a 50%);"></span>Light</button>
+              </div>
+              <div class="creator-row-2" style="grid-template-columns: repeat(3, 1fr);">
                 <div>
                   <label class="ctrl-label">Background</label>
                   <input type="color" id="poster-bg-color" oninput="syncPosterColorsFromInputs()" />
@@ -1630,6 +1656,10 @@
                 <div>
                   <label class="ctrl-label">Accent</label>
                   <input type="color" id="poster-accent-color" oninput="syncPosterColorsFromInputs()" />
+                </div>
+                <div>
+                  <label class="ctrl-label">Text</label>
+                  <input type="color" id="poster-text-color" oninput="syncPosterColorsFromInputs()" />
                 </div>
               </div>
             </div>
@@ -1666,9 +1696,20 @@
             </div>
 
             <div class="panel-card">
-              <div class="section-title">Color Theme</div>
+              <div class="section-title">Font &amp; Color Theme</div>
+              <div>
+                <label class="ctrl-label">Menu Font Style</label>
+                <select id="tpl-font" onchange="updateCreatorPreview()">
+                  <option value="sans">Modern Sans (Default)</option>
+                  <option value="default">Bold Condensed</option>
+                  <option value="serif">Classic Serif</option>
+                  <option value="rounded">Clean Rounded</option>
+                  <option value="mono">Vintage Typewriter</option>
+                  <option value="script">Cafe Script</option>
+                </select>
+              </div>
               <div class="theme-swatches" id="tpl-theme-swatches"></div>
-              <div class="creator-row-2" style="margin-top:4px;">
+              <div class="creator-row-2" style="margin-top:4px; grid-template-columns: repeat(3, 1fr);">
                 <div>
                   <label class="ctrl-label">Background</label>
                   <input type="color" id="tpl-bg-color" oninput="onCustomColorChange()" />
@@ -1676,6 +1717,10 @@
                 <div>
                   <label class="ctrl-label">Accent</label>
                   <input type="color" id="tpl-accent-color" oninput="onCustomColorChange()" />
+                </div>
+                <div>
+                  <label class="ctrl-label">Text</label>
+                  <input type="color" id="tpl-text-color" oninput="onCustomColorChange()" />
                 </div>
               </div>
             </div>
@@ -2002,6 +2047,7 @@
         title: 'FOOD MENU',
         logoText: 'Logo Here',
         logoImage: '',
+        logoSize: 64,
         scriptText: 'Special',
         titlePart1: 'FOOD',
         titlePart2: 'MENU',
@@ -2175,6 +2221,12 @@
 
       const bg = cfg.bg || '#11151b';
       const accent = cfg.accent || '#f59e0b';
+      const dark = isHexDark(bg);
+      const textCol = cfg.textColor || (dark ? '#ffffff' : '#1e293b');
+      const scriptCol = cfg.textColor || (dark ? 'rgba(248,250,252,0.92)' : 'rgba(30,41,59,0.88)');
+      const arrowCol = dark ? 'rgba(255,255,255,0.78)' : 'rgba(30,41,59,0.68)';
+      const fontKey = cfg.fontKey || 'default';
+      const fonts = getFontPair(fontKey, true);
       const placedButtons = [];
 
       // Dark chalkboard base with subtle depth vignette
@@ -2193,33 +2245,35 @@
         ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i - H * 0.5, H); ctx.stroke();
       }
 
-      // Top-left logo (image or text)
+      // Top-left logo (image or text) scaled by cfg.logoSize
+      const logoSize = Math.min(150, Math.max(28, Number(cfg.logoSize) || 64));
       const logoImg = getCachedPosterImage(cfg.logoImage);
       if (logoImg) {
-        const lh = 44;
-        const lw = Math.min(160, (logoImg.naturalWidth / Math.max(1, logoImg.naturalHeight)) * lh);
-        ctx.drawImage(logoImg, 30, 26, lw, lh);
+        const lh = logoSize;
+        const lw = Math.min(240, (logoImg.naturalWidth / Math.max(1, logoImg.naturalHeight)) * lh);
+        ctx.drawImage(logoImg, 30, 24, lw, lh);
       } else {
+        const lFont = Math.min(42, Math.max(14, Math.round(logoSize * 0.32)));
         ctx.fillStyle = accent;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
-        ctx.font = '800 18px system-ui, -apple-system, sans-serif';
-        ctx.fillText(fitText(ctx, cfg.logoText || 'Logo Here', 180), 30, 30);
+        ctx.font = `800 ${lFont}px ${fonts.body}`;
+        ctx.fillText(fitText(ctx, cfg.logoText || 'Logo Here', 220), 30, 28);
       }
 
       // Top-right script + bold split title
       const script = (cfg.scriptText || 'Special').trim();
       if (script) {
-        ctx.fillStyle = 'rgba(248,250,252,0.92)';
+        ctx.fillStyle = scriptCol;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = 'italic 300 48px Georgia, "Times New Roman", serif';
+        ctx.font = `italic 300 48px ${fontKey === 'default' ? 'Georgia, "Times New Roman", serif' : fonts.head}`;
         ctx.fillText(fitText(ctx, script, 280), 474, 88);
       }
 
       const t1 = (cfg.titlePart1 || 'FOOD').toUpperCase();
       const t2 = (cfg.titlePart2 || 'MENU').toUpperCase();
-      ctx.font = '900 78px Impact, "Arial Narrow", system-ui, sans-serif';
+      ctx.font = `900 ${fontKey === 'mono' ? 60 : 76}px ${fonts.head}`;
       const w1 = ctx.measureText(t1).width;
       const w2 = ctx.measureText(t2).width;
       const gap = 16;
@@ -2228,7 +2282,7 @@
       ctx.textBaseline = 'middle';
       ctx.fillStyle = accent;
       ctx.fillText(t1, startTitleX, 152);
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = textCol;
       ctx.fillText(t2, startTitleX + w1 + gap, 152);
 
       // 3 alternating photo + menu sections
@@ -2282,13 +2336,13 @@
         const txtW = 336;
         const h1 = (sec.heading1 || '').toUpperCase();
         const h2 = (sec.heading2 || 'MENU').toUpperCase();
-        ctx.font = '900 40px Impact, "Arial Narrow", system-ui, sans-serif';
+        ctx.font = `900 ${fontKey === 'mono' ? 32 : 40}px ${fonts.head}`;
         const hw1 = ctx.measureText(h1).width;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = accent;
         ctx.fillText(h1, txtX, band.y + 34);
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = textCol;
         ctx.fillText(h2, txtX + hw1 + 10, band.y + 34);
 
         // Accent rule under heading
@@ -2308,16 +2362,16 @@
           const priceStr = String(item.price || '').trim();
           const priceDisplay = priceStr ? (priceStr.startsWith('-') ? priceStr : `-${priceStr}`) : '';
 
-          ctx.fillStyle = '#f8fafc';
+          ctx.fillStyle = textCol;
           ctx.textAlign = 'left';
           ctx.textBaseline = 'middle';
-          ctx.font = '700 22px system-ui, -apple-system, sans-serif';
+          ctx.font = `700 ${fontKey === 'mono' ? 19 : 22}px ${fonts.body}`;
           ctx.fillText(fitText(ctx, labelText, txtW - 88), txtX, ry);
 
           if (priceDisplay) {
             ctx.fillStyle = accent;
             ctx.textAlign = 'right';
-            ctx.font = '800 22px system-ui, -apple-system, sans-serif';
+            ctx.font = `800 ${fontKey === 'mono' ? 19 : 22}px ${fonts.body}`;
             ctx.fillText(priceDisplay, txtX + txtW - 14, ry);
           }
 
@@ -2417,10 +2471,11 @@
       const bg = cfg.bg || '#fffbeb';
       const accent = cfg.accent || '#b45309';
       const dark = isHexDark(bg);
-      const textCol = dark ? '#f8fafc' : '#1e293b';
+      const textCol = cfg.textColor || (dark ? '#f8fafc' : '#1e293b');
       const subCol = dark ? 'rgba(248,250,252,0.74)' : 'rgba(30,41,59,0.68)';
       const rowBg = dark ? 'rgba(255,255,255,0.065)' : 'rgba(15,23,42,0.045)';
       const rowBorder = dark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.11)';
+      const fonts = getFontPair(cfg.fontKey || 'sans', false);
 
       // Background + subtle vignette for high-contrast tracking features
       ctx.fillStyle = bg;
@@ -2469,13 +2524,13 @@
       ctx.fillStyle = accent;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = `900 ${isPortrait ? 46 : 50}px system-ui, -apple-system, sans-serif`;
+      ctx.font = `900 ${isPortrait ? 46 : 50}px ${fonts.head}`;
       ctx.fillText(fitText(ctx, title, W - 150), W / 2, titleY);
 
       let headerBottom = titleY + 38;
       if (subtitle) {
         ctx.fillStyle = subCol;
-        ctx.font = `600 ${isPortrait ? 19 : 21}px system-ui, -apple-system, sans-serif`;
+        ctx.font = `600 ${isPortrait ? 19 : 21}px ${fonts.body}`;
         ctx.fillText(fitText(ctx, subtitle, W - 150), W / 2, titleY + 46);
         headerBottom = titleY + 74;
       }
@@ -2541,7 +2596,7 @@
         ctx.fillStyle = accent;
         ctx.textAlign = 'right';
         ctx.textBaseline = 'middle';
-        ctx.font = `800 ${priceFont}px system-ui, -apple-system, sans-serif`;
+        ctx.font = `800 ${priceFont}px ${fonts.body}`;
         const priceX = rx + colW - rightPad;
         const nameY = hasDesc ? (ry + rowH * 0.37) : (ry + rowH * 0.5);
         ctx.fillText(priceStr, priceX, nameY);
@@ -2551,13 +2606,13 @@
         const maxNameW = Math.max(80, colW - 34 - rightPad - priceWidth);
         ctx.fillStyle = textCol;
         ctx.textAlign = 'left';
-        ctx.font = `800 ${nameFont}px system-ui, -apple-system, sans-serif`;
+        ctx.font = `800 ${nameFont}px ${fonts.body}`;
         ctx.fillText(fitText(ctx, item.name || `Dish ${idx + 1}`, maxNameW), rx + 26, nameY);
 
         // Optional Description
         if (hasDesc) {
           ctx.fillStyle = subCol;
-          ctx.font = `500 ${useTwoCols ? 13 : 16}px system-ui, -apple-system, sans-serif`;
+          ctx.font = `500 ${useTwoCols ? 13 : 16}px ${fonts.body}`;
           ctx.fillText(fitText(ctx, item.desc, colW - 44 - (showBadges ? badgeW + 18 : 0)), rx + 26, ry + rowH * 0.70);
         }
 
@@ -2715,14 +2770,50 @@
       `).join('');
     }
 
+    function getFontPair(fontKey, isPoster) {
+      if (fontKey === 'serif') return { head: 'Georgia, "Times New Roman", serif', body: 'Georgia, "Times New Roman", serif' };
+      if (fontKey === 'rounded') return { head: '"Trebuchet MS", "Segoe UI", sans-serif', body: '"Trebuchet MS", "Segoe UI", sans-serif' };
+      if (fontKey === 'mono') return { head: '"Courier New", monospace', body: '"Courier New", monospace' };
+      if (fontKey === 'script') return { head: '"Brush Script MT", "Segoe Script", Georgia, serif', body: 'Georgia, "Times New Roman", serif' };
+      if (fontKey === 'sans') return { head: 'system-ui, -apple-system, "Segoe UI", sans-serif', body: 'system-ui, -apple-system, "Segoe UI", sans-serif' };
+      return isPoster
+        ? { head: 'Impact, "Arial Narrow", system-ui, sans-serif', body: 'system-ui, -apple-system, sans-serif' }
+        : { head: 'Impact, "Arial Narrow", system-ui, sans-serif', body: 'system-ui, -apple-system, sans-serif' };
+    }
+
+    const POSTER_QUICK_THEMES = {
+      'dark-gold': { bg: '#11151b', accent: '#f59e0b', textColor: '#ffffff' },
+      'royal-blue': { bg: '#0f2347', accent: '#fbbf24', textColor: '#f8fafc' },
+      'emerald': { bg: '#062c22', accent: '#34d399', textColor: '#ecfdf5' },
+      'crimson': { bg: '#3b0a10', accent: '#fb923c', textColor: '#fff7ed' },
+      'cream': { bg: '#fffbeb', accent: '#b45309', textColor: '#1e293b' },
+      'light': { bg: '#f8fafc', accent: '#0f172a', textColor: '#0f172a' }
+    };
+
+    function applyPosterQuickTheme(id) {
+      const t = POSTER_QUICK_THEMES[id];
+      if (!t) return;
+      creatorState.bg = t.bg;
+      creatorState.accent = t.accent;
+      creatorState.textColor = t.textColor;
+      document.getElementById('poster-bg-color').value = t.bg;
+      document.getElementById('poster-accent-color').value = t.accent;
+      const tc = document.getElementById('poster-text-color');
+      if (tc) tc.value = t.textColor;
+      updateCreatorPreview();
+    }
+
     function selectCreatorTheme(themeId) {
       const t = CARD_THEMES[themeId];
       if (!t) return;
       creatorState.themeId = themeId;
       creatorState.bg = t.bg;
       creatorState.accent = t.accent;
+      creatorState.textColor = t.text || (t.dark ? '#f8fafc' : '#1e293b');
       document.getElementById('tpl-bg-color').value = t.bg;
       document.getElementById('tpl-accent-color').value = t.accent;
+      const tc = document.getElementById('tpl-text-color');
+      if (tc) tc.value = creatorState.textColor;
       renderThemeSwatches();
       updateCreatorPreview();
     }
@@ -2731,6 +2822,8 @@
       creatorState.themeId = 'custom';
       creatorState.bg = document.getElementById('tpl-bg-color').value;
       creatorState.accent = document.getElementById('tpl-accent-color').value;
+      const tc = document.getElementById('tpl-text-color');
+      if (tc) creatorState.textColor = tc.value;
       renderThemeSwatches();
       updateCreatorPreview();
     }
@@ -2800,6 +2893,8 @@
     function syncPosterColorsFromInputs() {
       creatorState.bg = document.getElementById('poster-bg-color').value;
       creatorState.accent = document.getElementById('poster-accent-color').value;
+      const tc = document.getElementById('poster-text-color');
+      if (tc) creatorState.textColor = tc.value;
       document.getElementById('tpl-bg-color').value = creatorState.bg;
       document.getElementById('tpl-accent-color').value = creatorState.accent;
       updateCreatorPreview();
@@ -2905,6 +3000,11 @@
 
       if (isPoster) {
         document.getElementById('poster-logo-text').value = creatorState.logoText || '';
+        const lSize = Math.min(150, Math.max(28, Number(creatorState.logoSize) || 64));
+        const lSizeEl = document.getElementById('poster-logo-size');
+        const lSizeVal = document.getElementById('val-poster-logo-size');
+        if (lSizeEl) lSizeEl.value = lSize;
+        if (lSizeVal) lSizeVal.textContent = lSize;
         document.getElementById('poster-script').value = creatorState.scriptText || '';
         document.getElementById('poster-title1').value = creatorState.titlePart1 || '';
         document.getElementById('poster-title2').value = creatorState.titlePart2 || '';
@@ -2913,6 +3013,10 @@
         document.getElementById('poster-disc-show').checked = creatorState.discountShow !== false;
         document.getElementById('poster-bg-color').value = creatorState.bg || '#11151b';
         document.getElementById('poster-accent-color').value = creatorState.accent || '#f59e0b';
+        const ptc = document.getElementById('poster-text-color');
+        if (ptc) ptc.value = creatorState.textColor || (isHexDark(creatorState.bg || '#11151b') ? '#ffffff' : '#1e293b');
+        const pfont = document.getElementById('poster-font');
+        if (pfont) pfont.value = creatorState.fontKey || 'default';
         syncPosterLogoThumb();
         renderPosterSectionsEditor();
       }
@@ -2922,6 +3026,10 @@
       document.getElementById('tpl-orientation').value = creatorState.orientation || 'landscape';
       document.getElementById('tpl-bg-color').value = creatorState.bg || '#fffbeb';
       document.getElementById('tpl-accent-color').value = creatorState.accent || '#b45309';
+      const ttc = document.getElementById('tpl-text-color');
+      if (ttc) ttc.value = creatorState.textColor || (isHexDark(creatorState.bg || '#fffbeb') ? '#f8fafc' : '#1e293b');
+      const tfont = document.getElementById('tpl-font');
+      if (tfont) tfont.value = creatorState.fontKey || 'sans';
       document.getElementById('tpl-border').value = creatorState.border || 'double';
       document.getElementById('tpl-footer').value = creatorState.footer || '';
       document.getElementById('tpl-ar-badges').checked = creatorState.showArBadges !== false;
@@ -2933,6 +3041,12 @@
     function syncCreatorStateFromForm() {
       if (creatorState.layout === 'special-poster') {
         creatorState.logoText = document.getElementById('poster-logo-text').value;
+        const lSizeEl = document.getElementById('poster-logo-size');
+        const lSizeVal = document.getElementById('val-poster-logo-size');
+        if (lSizeEl) {
+          creatorState.logoSize = Math.min(150, Math.max(28, Number(lSizeEl.value) || 64));
+          if (lSizeVal) lSizeVal.textContent = creatorState.logoSize;
+        }
         creatorState.scriptText = document.getElementById('poster-script').value;
         creatorState.titlePart1 = document.getElementById('poster-title1').value;
         creatorState.titlePart2 = document.getElementById('poster-title2').value;
@@ -2941,6 +3055,10 @@
         creatorState.discountShow = document.getElementById('poster-disc-show').checked;
         creatorState.bg = document.getElementById('poster-bg-color').value;
         creatorState.accent = document.getElementById('poster-accent-color').value;
+        const ptc = document.getElementById('poster-text-color');
+        if (ptc) creatorState.textColor = ptc.value;
+        const pfont = document.getElementById('poster-font');
+        if (pfont) creatorState.fontKey = pfont.value;
         creatorState.orientation = 'portrait';
         creatorState.title = `${creatorState.titlePart1 || 'FOOD'} ${creatorState.titlePart2 || 'MENU'}`.trim();
         return;
@@ -2950,6 +3068,10 @@
       creatorState.orientation = document.getElementById('tpl-orientation').value;
       creatorState.bg = document.getElementById('tpl-bg-color').value;
       creatorState.accent = document.getElementById('tpl-accent-color').value;
+      const ttc = document.getElementById('tpl-text-color');
+      if (ttc) creatorState.textColor = ttc.value;
+      const tfont = document.getElementById('tpl-font');
+      if (tfont) creatorState.fontKey = tfont.value;
       creatorState.border = document.getElementById('tpl-border').value;
       creatorState.footer = document.getElementById('tpl-footer').value;
       creatorState.showArBadges = document.getElementById('tpl-ar-badges').checked;
