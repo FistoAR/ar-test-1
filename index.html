@@ -104,8 +104,9 @@
       }
 
       var dockCss = isMobile
-        ? '#ar-ui{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:20;display:none;gap:8px;align-items:center;background:rgba(15,23,42,0.92);backdrop-filter:blur(12px);padding:10px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);max-width:94vw;overflow-x:auto;-webkit-overflow-scrolling:touch;box-shadow:0 12px 30px rgba(0,0,0,0.45);}' +
-          '.ar-dock-btn{background:#334155;color:#f8fafc;border:1px solid rgba(255,255,255,0.16);padding:10px 16px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;transition:0.15s;}' +
+        ? '#ar-ui{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:20;display:none;gap:8px;align-items:center;flex-wrap:nowrap;background:rgba(15,23,42,0.92);backdrop-filter:blur(12px);padding:10px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);width:max-content;max-width:94vw;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;box-shadow:0 12px 30px rgba(0,0,0,0.45);}' +
+          '#ar-ui::-webkit-scrollbar{display:none;}' +
+          '.ar-dock-btn{flex:0 0 auto;background:#334155;color:#f8fafc;border:1px solid rgba(255,255,255,0.16);padding:10px 16px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;transition:0.15s;}' +
           '.ar-dock-btn.active{background:#10b981;color:#062b1f;border-color:#10b981;}'
         : '';
       var sceneAttrs = isMobile ? '' : ' cursor="rayOrigin: mouse; fuse: false" raycaster="objects: .clickable; far: 100"';
@@ -291,18 +292,16 @@
     #editor-view { position: relative; }
     .mobile-dock-preview {
       position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
-      display: none; gap: 8px; align-items: center; z-index: 15;
+      display: none; gap: 8px; align-items: center; flex-wrap: nowrap; z-index: 15;
       background: rgba(15,23,42,0.92); backdrop-filter: blur(10px);
       padding: 9px 13px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18);
-      max-width: calc(100% - 32px); overflow-x: auto;
+      width: max-content; max-width: calc(100% - 32px); overflow-x: auto;
+      -webkit-overflow-scrolling: touch; scrollbar-width: none;
       box-shadow: 0 12px 28px rgba(0,0,0,0.45);
     }
-    .mobile-dock-tag {
-      font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
-      color: var(--accent); padding: 0 6px 0 4px; white-space: nowrap;
-      border-right: 1px solid rgba(255,255,255,0.14);
-    }
+    .mobile-dock-preview::-webkit-scrollbar { display: none; }
     .mobile-dock-btn {
+      flex: 0 0 auto;
       background: #334155; color: #f8fafc; border: 1px solid rgba(255,255,255,0.15);
       padding: 7px 13px; border-radius: 999px; font-size: 12px; font-weight: 700;
       cursor: pointer; white-space: nowrap; transition: 0.15s;
@@ -1941,7 +1940,7 @@
       }
       dockEl.style.display = 'flex';
       const activeId = isStudio ? activePreviewBtnId : selectedId;
-      dockEl.innerHTML = `<span class="mobile-dock-tag">Mobile Bar</span>` + buttons.map(b =>
+      dockEl.innerHTML = buttons.map(b =>
         `<button type="button" class="mobile-dock-btn${b.id === activeId ? ' active' : ''}" data-id="${b.id}">${escapeHtml(b.label)}</button>`
       ).join('');
       dockEl.querySelectorAll('.mobile-dock-btn').forEach(btnEl => {
@@ -2883,14 +2882,15 @@
       const dockCss = isMobile ? `
     #ar-ui {
       position: fixed; bottom: max(20px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 20;
-      display: none; gap: 8px; align-items: center;
+      display: none; gap: 8px; align-items: center; flex-wrap: nowrap;
       background: rgba(15,23,42,0.92); backdrop-filter: blur(12px);
       padding: 10px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2);
-      max-width: 94vw; overflow-x: auto; -webkit-overflow-scrolling: touch;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+      width: max-content; max-width: 94vw; overflow-x: auto; -webkit-overflow-scrolling: touch;
+      scrollbar-width: none; box-shadow: 0 12px 30px rgba(0,0,0,0.45);
     }
+    #ar-ui::-webkit-scrollbar { display: none; }
     .ar-dock-btn {
-      background: #334155; color: #f8fafc; border: 1px solid rgba(255,255,255,0.16);
+      flex: 0 0 auto; background: #334155; color: #f8fafc; border: 1px solid rgba(255,255,255,0.16);
       padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 700;
       cursor: pointer; white-space: nowrap; transition: 0.15s;
     }
