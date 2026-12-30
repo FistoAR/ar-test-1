@@ -774,6 +774,42 @@
 
     .preview-pill.top { bottom: auto; top: 16px; }
     .preview-pill.bottom { top: auto; bottom: 16px; }
+
+    /* In-Browser .mind Target Quality & Compiler Panel */
+    .mind-panel {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 11px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .mind-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .mind-score-badge {
+      font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.35); color: #cbd5e1; white-space: nowrap;
+    }
+    .mind-score-badge.good { background: rgba(16,185,129,0.16); border-color: rgba(16,185,129,0.45); color: #6ee7b7; }
+    .mind-score-badge.warn { background: rgba(245,158,11,0.16); border-color: rgba(245,158,11,0.45); color: #fde68a; }
+    .mind-score-badge.bad { background: rgba(239,68,68,0.16); border-color: rgba(239,68,68,0.45); color: #fca5a5; }
+    .mind-grid { display: grid; grid-template-columns: 126px 1fr; gap: 10px; align-items: start; }
+    @media (max-width: 520px) { .mind-grid { grid-template-columns: 1fr; } }
+    #mind-feature-canvas {
+      width: 100%; height: auto; max-height: 150px; object-fit: contain;
+      border-radius: 6px; border: 1px solid var(--border); background: #0f172a; display: block;
+    }
+    .mind-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .mind-metric {
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 6px; padding: 5px 6px; text-align: center;
+    }
+    .mind-metric .k { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .mind-metric .v { font-size: 11px; font-weight: 800; color: var(--text); margin-top: 2px; }
+    .mind-tips { font-size: 11px; color: var(--muted); line-height: 1.4; padding-left: 15px; margin: 0; }
+    .mind-progress-wrap {
+      display: none; width: 100%; height: 8px; border-radius: 999px;
+      background: rgba(255,255,255,0.08); overflow: hidden;
+    }
+    .mind-progress-bar {
+      height: 100%; width: 0%; background: linear-gradient(90deg, #f59e0b, #10b981);
+      transition: width 0.2s ease;
+    }
     .export-concept-note {
       font-size: 11px; color: #cbd5e1; background: rgba(245,158,11,0.1);
       border: 1px solid rgba(245,158,11,0.3); padding: 7px 10px; border-radius: 8px;
@@ -1344,12 +1380,45 @@
       </div>
       <div id="qr-warning" style="display:none; font-size:11px; color:#fde68a; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.35); padding:8px 10px; border-radius:8px; line-height:1.45;"></div>
 
+      <div class="mind-panel" id="mind-quality-panel">
+        <div class="mind-head">
+          <strong style="font-size:12px;">In-Browser <code>.mind</code> Quality Check &amp; Compiler</strong>
+          <span class="mind-score-badge" id="mind-score-badge">Checking…</span>
+        </div>
+        <div class="mind-grid">
+          <div style="display:flex; flex-direction:column; gap:5px;">
+            <canvas id="mind-feature-canvas" width="240" height="170"></canvas>
+            <label class="checkbox-row" style="font-size:10px; gap:5px;">
+              <input type="checkbox" id="mind-show-points" checked onchange="analyzeTargetQuality()" style="width:13px; height:13px;" />
+              Feature points
+            </label>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            <div class="mind-metrics">
+              <div class="mind-metric"><div class="k">Size</div><div class="v" id="mind-m-res">—</div></div>
+              <div class="mind-metric"><div class="k">Contrast</div><div class="v" id="mind-m-contrast">—</div></div>
+              <div class="mind-metric"><div class="k">Balance</div><div class="v" id="mind-m-balance">—</div></div>
+            </div>
+            <ul class="mind-tips" id="mind-quality-tips">
+              <li>Upload a menu card to inspect AR tracking quality.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="mind-progress-wrap" id="mind-progress-wrap">
+          <div class="mind-progress-bar" id="mind-progress-bar"></div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          <button class="btn btn-primary" type="button" id="btn-compile-mind" onclick="compileTargetsMind()">🎯 Compile targets.mind</button>
+          <button class="btn" type="button" id="btn-redownload-mind" style="display:none;" onclick="redownloadCompiledMind()">⬇ Download .mind</button>
+          <button class="btn" type="button" style="margin-left:auto;" onclick="analyzeTargetQuality()">↻ Re-check</button>
+        </div>
+        <div id="mind-compile-status" style="display:none; font-size:11px; color:#cbd5e1; background:rgba(255,255,255,0.03); border:1px solid var(--border); padding:7px 9px; border-radius:8px; line-height:1.4; text-align:center;"></div>
+      </div>
+
       <div id="qr-box"></div>
       <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
         <button class="btn" type="button" onclick="downloadQrPng()">⬇ Download QR PNG</button>
-        <button class="btn" type="button" id="btn-compile-mind" onclick="compileTargetsMind()">🎯 Generate targets.mind</button>
       </div>
-      <div id="mind-compile-status" style="display:none; font-size:11px; color:#cbd5e1; background:var(--panel-2); border:1px solid var(--border); padding:8px 10px; border-radius:8px; line-height:1.45; text-align:center;"></div>
 
       <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; border-top:1px solid var(--border); padding-top:10px;">
         <button class="btn" type="button" onclick="document.getElementById('export-modal').classList.remove('open')">Close</button>
@@ -3352,9 +3421,194 @@
       showToast('Downloaded QR code PNG — print or place it on your catalogue!');
     }
 
+    let lastCompiledMindBlob = null;
+    let lastCompiledMindSrc = '';
+
+    function redownloadCompiledMind() {
+      if (!lastCompiledMindBlob) {
+        showToast('Click "Compile targets.mind" first.');
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(lastCompiledMindBlob);
+      a.download = 'targets.mind';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+      showToast('Re-downloaded targets.mind!');
+    }
+
+    function analyzeTargetQuality() {
+      const canvas = document.getElementById('mind-feature-canvas');
+      const badge = document.getElementById('mind-score-badge');
+      const resEl = document.getElementById('mind-m-res');
+      const conEl = document.getElementById('mind-m-contrast');
+      const balEl = document.getElementById('mind-m-balance');
+      const tipsEl = document.getElementById('mind-quality-tips');
+      const showPtsEl = document.getElementById('mind-show-points');
+      if (!canvas || !badge || !tipsEl) return null;
+
+      if (!catalogueImg || !catalogueImg.naturalWidth || !catalogueImg.naturalHeight) {
+        badge.className = 'mind-score-badge';
+        badge.textContent = 'No menu';
+        if (resEl) resEl.textContent = '—';
+        if (conEl) conEl.textContent = '—';
+        if (balEl) balEl.textContent = '—';
+        tipsEl.innerHTML = '<li>Upload a menu card image/PDF or create a template first.</li>';
+        return null;
+      }
+
+      const nw = catalogueImg.naturalWidth;
+      const nh = catalogueImg.naturalHeight;
+      const maxDim = 320;
+      const scale = Math.min(1, maxDim / Math.max(nw, nh));
+      const w = Math.max(40, Math.round(nw * scale));
+      const h = Math.max(40, Math.round(nh * scale));
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(catalogueImg, 0, 0, w, h);
+
+      let imgData;
+      try {
+        imgData = ctx.getImageData(0, 0, w, h);
+      } catch (_) {
+        badge.className = 'mind-score-badge warn';
+        badge.textContent = 'Ready';
+        tipsEl.innerHTML = '<li>Image loaded — click Compile targets.mind to build your tracker.</li>';
+        return null;
+      }
+
+      const d = imgData.data;
+      const gray = new Float32Array(w * h);
+      let sum = 0;
+      for (let i = 0; i < w * h; i++) {
+        const g = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+        gray[i] = g;
+        sum += g;
+      }
+      const mean = sum / (w * h);
+      let varSum = 0;
+      for (let i = 0; i < w * h; i++) {
+        const diff = gray[i] - mean;
+        varSum += diff * diff;
+      }
+      const contrastStd = Math.sqrt(varSum / (w * h));
+
+      // Fast corner/edge response via Sobel structure tensor min-eigenvalue approximation
+      const step = 4;
+      const pts = [];
+      const quadCounts = [0, 0, 0, 0];
+      for (let y = 4; y < h - 4; y += step) {
+        for (let x = 4; x < w - 4; x += step) {
+          let ixx = 0, iyy = 0, ixy = 0;
+          for (let ky = -1; ky <= 1; ky++) {
+            for (let kx = -1; kx <= 1; kx++) {
+              const p = (y + ky) * w + (x + kx);
+              const gx = gray[p + 1] - gray[p - 1];
+              const gy = gray[p + w] - gray[p - w];
+              ixx += gx * gx;
+              iyy += gy * gy;
+              ixy += gx * gy;
+            }
+          }
+          const trace = ixx + iyy;
+          const det = ixx * iyy - ixy * ixy;
+          // Shi-Tomasi / Harris cornerness proxy
+          const score = trace > 0 ? det / (trace + 1e-3) : 0;
+          if (score > 1400) {
+            pts.push({ x, y, s: score });
+          }
+        }
+      }
+
+      // Keep top strongest distributed points for clean overlay
+      pts.sort((a, b) => b.s - a.s);
+      const kept = pts.slice(0, 260);
+      kept.forEach(p => {
+        const q = (p.y >= h / 2 ? 2 : 0) + (p.x >= w / 2 ? 1 : 0);
+        quadCounts[q]++;
+      });
+      const minQuad = kept.length ? Math.max(2, Math.floor(kept.length * 0.08)) : 1;
+      const balancedQuads = quadCounts.filter(c => c >= minQuad).length;
+
+      // Compute 0-100 AR tracking score
+      const shortSide = Math.min(nw, nh);
+      const resScore = shortSide >= 720 ? 25 : shortSide >= 480 ? 18 : 8;
+      const conScore = Math.min(25, Math.round((contrastStd / 62) * 25));
+      const featScore = Math.min(35, Math.round((kept.length / 180) * 35));
+      const balScore = Math.round((balancedQuads / 4) * 15);
+      const total = Math.min(100, resScore + conScore + featScore + balScore);
+      const stars = total >= 82 ? 5 : total >= 68 ? 4 : total >= 50 ? 3 : total >= 32 ? 2 : 1;
+
+      if (showPtsEl && showPtsEl.checked) {
+        kept.forEach(p => {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 2.1, 0, Math.PI * 2);
+          ctx.fillStyle = p.s > 4500 ? 'rgba(16,185,129,0.9)' : 'rgba(245,158,11,0.85)';
+          ctx.fill();
+        });
+      }
+
+      const rating = total >= 78 ? 'Excellent' : total >= 58 ? 'Good' : total >= 38 ? 'Fair' : 'Poor';
+      badge.className = 'mind-score-badge ' + (total >= 65 ? 'good' : total >= 40 ? 'warn' : 'bad');
+      badge.textContent = `${total}/100 • ${'★'.repeat(stars)}${'☆'.repeat(5 - stars)} ${rating}`;
+
+      if (resEl) resEl.textContent = `${nw}×${nh}`;
+      if (conEl) conEl.textContent = contrastStd >= 52 ? 'High' : contrastStd >= 32 ? 'Med' : 'Low';
+      if (balEl) balEl.textContent = `${balancedQuads}/4`;
+
+      const tips = [];
+      if (shortSide < 480) tips.push('Low resolution — use an image at least 720px wide for steady tracking.');
+      if (contrastStd < 32) tips.push('Low contrast — increase dark/light contrast between text and background.');
+      if (kept.length < 60) tips.push('Few unique corners detected — add dish photos, logos, or borders to reduce shake.');
+      if (balancedQuads < 3) tips.push('Features are clustered on one side — balance artwork across all 4 corners.');
+      if (lastCompiledMindBlob && lastCompiledMindSrc !== catalogueDataUrl) {
+        tips.push('Menu card changed since last compile — click Compile targets.mind again.');
+      }
+      if (!tips.length) {
+        tips.push(`${kept.length} strong tracking points across all corners — ready to compile!`);
+      }
+      tipsEl.innerHTML = tips.map(t => `<li>${escapeHtml(t)}</li>`).join('');
+      return { total, stars, features: kept.length, contrastStd, balancedQuads };
+    }
+
+    async function loadMindArCompilerCtor() {
+      if (window.MINDAR && window.MINDAR.IMAGE && window.MINDAR.IMAGE.Compiler) {
+        return window.MINDAR.IMAGE.Compiler;
+      }
+      const urls = [
+        'https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js',
+        'https://unpkg.com/mind-ar@1.2.5/dist/mindar-image.prod.js',
+        'https://esm.sh/mind-ar@1.2.5/dist/mindar-image.prod.js'
+      ];
+      for (const u of urls) {
+        try {
+          const mod = await import(u);
+          const ctor = (mod && mod.Compiler) || (mod && mod.default && mod.default.Compiler) ||
+            (window.MINDAR && window.MINDAR.IMAGE && window.MINDAR.IMAGE.Compiler);
+          if (ctor) return ctor;
+        } catch (_) {
+          // Try next CDN fallback
+        }
+      }
+      try {
+        await loadScriptOnce('https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js');
+        if (window.MINDAR && window.MINDAR.IMAGE && window.MINDAR.IMAGE.Compiler) {
+          return window.MINDAR.IMAGE.Compiler;
+        }
+      } catch (_) {}
+      throw new Error('Compiler unavailable from CDN');
+    }
+
     async function compileTargetsMind() {
       const statusEl = document.getElementById('mind-compile-status');
       const btn = document.getElementById('btn-compile-mind');
+      const redlBtn = document.getElementById('btn-redownload-mind');
+      const progWrap = document.getElementById('mind-progress-wrap');
+      const progBar = document.getElementById('mind-progress-bar');
+
       const setMindStatus = (msg, isError = false) => {
         if (!statusEl) return;
         statusEl.style.display = 'block';
@@ -3362,33 +3616,26 @@
         statusEl.style.borderColor = isError ? 'rgba(239,68,68,0.4)' : 'var(--border)';
         statusEl.innerHTML = msg;
       };
+      const setProgress = (pct) => {
+        if (progWrap) progWrap.style.display = 'block';
+        if (progBar) progBar.style.width = `${Math.max(0, Math.min(100, Math.round(pct)))}%`;
+      };
 
       if (!catalogueImg || !catalogueImg.naturalWidth || !catalogueImg.naturalHeight) {
         setMindStatus('Upload a catalogue image/PDF or create a menu card first.', true);
         return;
       }
 
+      const q = analyzeTargetQuality();
       if (btn) btn.disabled = true;
-      setMindStatus('Loading MindAR image compiler… (first load takes a few seconds)');
+      setProgress(5);
+      setMindStatus('Loading MindAR compiler inside Foodiar Studio… (first run takes a few seconds)');
 
       try {
-        let CompilerCtor = window.MINDAR && window.MINDAR.IMAGE && window.MINDAR.IMAGE.Compiler;
-        if (!CompilerCtor) {
-          try {
-            const mod = await import('https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js');
-            CompilerCtor = mod && (mod.Compiler || (mod.default && mod.default.Compiler));
-          } catch (_) {
-            // Try global script tag fallback
-            await loadScriptOnce('https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js');
-            CompilerCtor = window.MINDAR && window.MINDAR.IMAGE && window.MINDAR.IMAGE.Compiler;
-          }
-        }
+        const CompilerCtor = await loadMindArCompilerCtor();
+        setProgress(12);
+        setMindStatus('Preparing menu card image for AR feature extraction…');
 
-        if (!CompilerCtor) {
-          throw new Error('Compiler unavailable');
-        }
-
-        setMindStatus('Preparing catalogue image for AR tracking…');
         // Draw catalogue into a clean offscreen image (resized for fast reliable compilation)
         const maxDim = 1024;
         const scale = Math.min(1, maxDim / Math.max(catalogueImg.naturalWidth, catalogueImg.naturalHeight));
@@ -3408,22 +3655,37 @@
         });
 
         const compiler = new CompilerCtor();
-        await compiler.compileImageTargets([imgForCompile], (progress) => {
-          setMindStatus(`Compiling targets.mind… ${Math.round(progress)}%`);
+        const compiledList = await compiler.compileImageTargets([imgForCompile], (progress) => {
+          const pct = 12 + (progress * 0.85);
+          setProgress(pct);
+          setMindStatus(`Compiling targets.mind in browser… ${Math.round(progress)}%`);
         });
         const exportedBuffer = await compiler.exportData();
-        const blob = new Blob([exportedBuffer], { type: 'application/octet-stream' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'targets.mind';
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-        setMindStatus('✅ Downloaded matching <strong>targets.mind</strong>! Upload it in the same folder as your AR viewer (<code>index.html</code> / <code>ar.html</code>).');
-        showToast('Downloaded matching targets.mind!');
+        lastCompiledMindBlob = new Blob([exportedBuffer], { type: 'application/octet-stream' });
+        lastCompiledMindSrc = catalogueDataUrl;
+        const kb = (lastCompiledMindBlob.size / 1024).toFixed(1);
+
+        // Extract real compiled keypoint count if exposed by MindAR
+        let kpInfo = '';
+        if (compiledList && compiledList[0] && compiledList[0].trackingData && compiledList[0].trackingData.length) {
+          const pts0 = compiledList[0].trackingData[0].points;
+          if (Array.isArray(pts0) && pts0.length) {
+            kpInfo = ` • ${pts0.length} MindAR keypoints`;
+          }
+        }
+
+        setProgress(100);
+        if (redlBtn) redlBtn.style.display = 'inline-flex';
+        redownloadCompiledMind();
+
+        const scoreStr = q ? ` (Score ${q.total}/100${kpInfo})` : '';
+        setMindStatus(`✅ Compiled <strong>targets.mind</strong> (${kb} KB)${scoreStr} — upload it beside <code>index.html</code>!`);
+        analyzeTargetQuality();
       } catch (err) {
         console.error('MindAR compile failed:', err);
+        if (progWrap) progWrap.style.display = 'none';
         setMindStatus(
-          'Could not run the in-browser compiler (internet / browser restriction). Compile your menu image using the official <a href="https://hiukim.github.io/mind-ar-js-doc/tools/compile/" target="_blank" rel="noopener" style="color:#f59e0b; text-decoration:underline;">MindAR Compiler tool</a> and download <code>targets.mind</code>.',
+          'In-browser compiler blocked (check internet connection or try HTTPS instead of <code>file://</code>). Fallback: <a href="https://hiukim.github.io/mind-ar-js-doc/tools/compile/" target="_blank" rel="noopener" style="color:#f59e0b; text-decoration:underline;">MindAR Compiler tool</a>.',
           true
         );
       } finally {
@@ -3442,6 +3704,7 @@
         inp.value = '';
       }
       renderQR(inp.value);
+      analyzeTargetQuality();
       document.getElementById('export-modal').classList.add('open');
     }
 
