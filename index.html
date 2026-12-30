@@ -69,7 +69,8 @@
       // Immediately inject strict CSS so NO Studio UI or A-Frame VR button can ever appear
       var style = document.createElement('style');
       style.textContent =
-        'html.ar-only-mode,html.ar-only-mode body{margin:0!important;padding:0!important;width:100%!important;height:100%!important;height:100dvh!important;overflow:hidden!important;background:#000!important;}' +
+        'html.ar-only-mode,html.ar-only-mode body{margin:0!important;padding:0!important;width:100%!important;height:100%!important;height:100dvh!important;overflow:hidden!important;background:transparent!important;}' +
+        'html.ar-only-mode a-scene,html.ar-only-mode .a-canvas{background:transparent!important;}' +
         'html.ar-only-mode header,html.ar-only-mode .workspace,html.ar-only-mode #upload-overlay,html.ar-only-mode .modal-bg,html.ar-only-mode #app-toast,' +
         'html.ar-only-mode .a-enter-vr,html.ar-only-mode .a-enter-vr-button,html.ar-only-mode .a-enter-ar,html.ar-only-mode .a-enter-ar-button' +
         '{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;width:0!important;height:0!important;overflow:hidden!important;}' +
@@ -158,7 +159,7 @@
             var sceneAttrs = isMobile ? '' : ' cursor="rayOrigin: mouse; fuse: false" raycaster="objects: .clickable; far: 100"';
             var sceneWrap = document.createElement('div');
             sceneWrap.innerHTML =
-              '<a-scene id="ar-scene" mindar-image="imageTargetSrc: ./targets.mind; uiScanning: yes; filterMinCF: 0.001; filterBeta: 0.01;" color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false"' + sceneAttrs + '>' +
+              '<a-scene id="ar-scene" mindar-image="imageTargetSrc: ./targets.mind; uiScanning: yes; filterMinCF: 0.001; filterBeta: 0.01;" color-space="sRGB" renderer="alpha: true, colorManagement: true, physicallyCorrectLights" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false"' + sceneAttrs + '>' +
               '<a-camera position="0 0 0" look-controls="enabled: false"></a-camera>' +
               '<a-entity id="target" mindar-image-target="targetIndex: 0">' +
               '<a-light type="ambient" intensity="1.35"></a-light>' +
@@ -210,6 +211,18 @@
             }
 
             sceneEl.addEventListener('arReady', function () {
+              // Ensure camera video is visible and playing (especially on iOS Safari)
+              var vids = document.querySelectorAll('video');
+              for (var vi = 0; vi < vids.length; vi++) {
+                vids[vi].setAttribute('playsinline', '');
+                vids[vi].setAttribute('webkit-playsinline', '');
+                vids[vi].muted = true;
+                vids[vi].style.visibility = 'visible';
+                vids[vi].style.display = 'block';
+                if (vids[vi].paused && vids[vi].play) {
+                  vids[vi].play().catch(function () {});
+                }
+              }
               setPill('Point camera at your menu card', 'rgba(15,23,42,0.88)');
             });
             sceneEl.addEventListener('arError', function () {
@@ -3025,7 +3038,8 @@
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"><\/script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { overflow: hidden; font-family: system-ui, -apple-system, sans-serif; background: #0f172a; }
+    html, body { overflow: hidden; font-family: system-ui, -apple-system, sans-serif; background: transparent; }
+    a-scene, .a-canvas { background: transparent !important; }
     .a-enter-vr, .a-enter-vr-button, .a-enter-ar, .a-enter-ar-button { display: none !important; }
     #pill {
       position: fixed; top: max(16px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 999999;
@@ -3043,7 +3057,7 @@
     id="ar-scene"
     mindar-image="imageTargetSrc: ./targets.mind; uiScanning: yes; filterMinCF: 0.001; filterBeta: 0.01;"
     color-space="sRGB"
-    renderer="colorManagement: true, physicallyCorrectLights"
+    renderer="alpha: true, colorManagement: true, physicallyCorrectLights"
     vr-mode-ui="enabled: false"
     device-orientation-permission-ui="enabled: false"${sceneInteractionAttrs}
   >
