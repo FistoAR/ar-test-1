@@ -1014,6 +1014,33 @@
       background: rgba(239,68,68,0.16); border: 1px solid rgba(239,68,68,0.3);
       color: #fca5a5; border-radius: 6px; height: 30px; cursor: pointer; font-weight: 700;
     }
+    .poster-sec-card {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px; display: flex; flex-direction: column; gap: 7px;
+    }
+    .poster-sec-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+    .poster-img-row {
+      display: grid; grid-template-columns: 54px 1fr auto; gap: 8px; align-items: center;
+      background: rgba(255,255,255,0.03); border: 1px dashed rgba(245,158,11,0.38);
+      border-radius: 8px; padding: 6px;
+    }
+    .poster-img-thumb {
+      width: 54px; height: 42px; border-radius: 6px; object-fit: cover;
+      background: #0f172a; border: 1px solid var(--border); display: flex;
+      align-items: center; justify-content: center; font-size: 18px; color: var(--muted);
+    }
+    .poster-dish-row {
+      display: grid; grid-template-columns: 1fr 64px 92px 24px; gap: 5px; align-items: center;
+    }
+    .poster-dish-row input, .poster-dish-row select {
+      padding: 5px 6px !important; font-size: 11px !important; margin: 0 !important;
+    }
+    .poster-dish-row button {
+      background: rgba(239,68,68,0.16); border: 1px solid rgba(239,68,68,0.3);
+      color: #fca5a5; border-radius: 5px; height: 26px; cursor: pointer; font-weight: 700; font-size: 11px;
+    }
     .checkbox-row {
       display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); cursor: pointer;
     }
@@ -1247,6 +1274,7 @@
           <div>
             <label class="ctrl-label">Start from Preset</label>
             <div class="theme-swatches">
+              <button class="theme-swatch" type="button" onclick="applyCreatorPreset('special-poster')" style="border-color:rgba(245,158,11,0.65); color:#fde68a;">🔥 Special Food Poster</button>
               <button class="theme-swatch" type="button" onclick="applyCreatorPreset('south-indian')">South Indian</button>
               <button class="theme-swatch" type="button" onclick="applyCreatorPreset('biryani')">Royal Biryani</button>
               <button class="theme-swatch" type="button" onclick="applyCreatorPreset('cafe')">Modern Cafe</button>
@@ -1255,6 +1283,70 @@
             </div>
           </div>
 
+          <div id="creator-poster-fields" style="display:none; flex-direction:column; gap:9px;">
+            <div class="poster-sec-card">
+              <div class="poster-sec-head">
+                <strong style="font-size:11px; color:var(--accent);">Poster Header &amp; Logo</strong>
+              </div>
+              <div class="poster-img-row">
+                <div class="poster-img-thumb" id="poster-logo-thumb">Logo</div>
+                <label class="btn" style="justify-content:center; padding:6px 8px; font-size:11px; cursor:pointer;">
+                  📷 Upload Logo
+                  <input type="file" accept="image/*" class="file-input-hidden" onchange="uploadPosterImage('logo', -1, this)" />
+                </label>
+                <button class="btn" type="button" style="padding:5px 8px; font-size:10px;" onclick="clearPosterImage('logo', -1)">✕</button>
+              </div>
+              <div class="creator-row-2">
+                <div>
+                  <label class="ctrl-label">Logo Text</label>
+                  <input type="text" id="poster-logo-text" maxlength="20" oninput="updateCreatorPreview()" />
+                </div>
+                <div>
+                  <label class="ctrl-label">Script Word</label>
+                  <input type="text" id="poster-script" maxlength="20" oninput="updateCreatorPreview()" />
+                </div>
+              </div>
+              <div class="creator-row-2">
+                <div>
+                  <label class="ctrl-label">Main Title (Accent)</label>
+                  <input type="text" id="poster-title1" maxlength="16" oninput="updateCreatorPreview()" />
+                </div>
+                <div>
+                  <label class="ctrl-label">Main Title (White)</label>
+                  <input type="text" id="poster-title2" maxlength="16" oninput="updateCreatorPreview()" />
+                </div>
+              </div>
+              <div class="creator-row-2">
+                <div>
+                  <label class="ctrl-label">Discount Label</label>
+                  <input type="text" id="poster-disc-label" maxlength="18" oninput="updateCreatorPreview()" />
+                </div>
+                <div>
+                  <label class="ctrl-label">Discount Value</label>
+                  <input type="text" id="poster-disc-pct" maxlength="10" oninput="updateCreatorPreview()" />
+                </div>
+              </div>
+              <label class="checkbox-row" style="font-size:11px;">
+                <input type="checkbox" id="poster-disc-show" checked onchange="updateCreatorPreview()" />
+                Show bottom-right vertical discount ribbon
+              </label>
+            </div>
+
+            <div class="creator-row-2">
+              <div>
+                <label class="ctrl-label">Background Color</label>
+                <input type="color" id="poster-bg-color" oninput="syncPosterColorsFromInputs()" />
+              </div>
+              <div>
+                <label class="ctrl-label">Accent Color</label>
+                <input type="color" id="poster-accent-color" oninput="syncPosterColorsFromInputs()" />
+              </div>
+            </div>
+
+            <div id="poster-sections-editor" style="display:flex; flex-direction:column; gap:8px;"></div>
+          </div>
+
+          <div id="creator-classic-fields" style="display:flex; flex-direction:column; gap:10px;">
           <div class="creator-row-2">
             <div>
               <label class="ctrl-label">Restaurant / Menu Title</label>
@@ -1312,6 +1404,7 @@
               <button class="btn" type="button" style="padding:4px 10px; font-size:11px;" onclick="addCreatorItem()">+ Add Dish</button>
             </div>
             <div class="tpl-items-wrap" id="tpl-items-list"></div>
+          </div>
           </div>
 
           <div style="display:flex; flex-direction:column; gap:6px; padding-top:4px; border-top:1px solid var(--border);">
@@ -1619,8 +1712,382 @@
           { name: 'Filter Coffee', price: '₹55', desc: 'Frothy hot tumbler coffee', model: 'coffee' },
           { name: 'Cheese Burger', price: '₹175', desc: 'Toasted brioche bun & cheddar', model: 'burger' }
         ]
+      },
+      'special-poster': {
+        layout: 'special-poster',
+        title: 'FOOD MENU',
+        logoText: 'Logo Here',
+        logoImage: '',
+        scriptText: 'Special',
+        titlePart1: 'FOOD',
+        titlePart2: 'MENU',
+        discountShow: true,
+        discountLabel: 'DISCOUNT',
+        discountPct: '15%',
+        orientation: 'portrait',
+        themeId: 'custom',
+        bg: '#11151b',
+        accent: '#f59e0b',
+        border: 'none',
+        footer: '',
+        showArBadges: false,
+        items: [],
+        sections: [
+          {
+            heading1: 'BURGER',
+            heading2: 'MENU',
+            imageSide: 'left',
+            imageData: '',
+            fallbackIcon: 'burger',
+            items: [
+              { name: 'Cheese Burger', price: '$19', model: 'burger' },
+              { name: 'American Burger', price: '$23', model: 'burger' },
+              { name: 'Greek Burger', price: '$20', model: 'burger' },
+              { name: 'Meat Burger', price: '$18', model: 'burger' }
+            ]
+          },
+          {
+            heading1: 'SANDWICH',
+            heading2: 'MENU',
+            imageSide: 'right',
+            imageData: '',
+            fallbackIcon: 'sandwich',
+            items: [
+              { name: 'Cheese Sandwich', price: '$19', model: 'burger' },
+              { name: 'American Sandwich', price: '$23', model: 'burger' },
+              { name: 'Greek Sandwich', price: '$20', model: 'burger' },
+              { name: 'Meat Sandwich', price: '$18', model: 'burger' }
+            ]
+          },
+          {
+            heading1: 'PIZZA',
+            heading2: 'MENU',
+            imageSide: 'left',
+            imageData: '',
+            fallbackIcon: 'pizza',
+            items: [
+              { name: 'Cheese Pizza', price: '$19', model: 'pizza' },
+              { name: 'American Pizza', price: '$23', model: 'pizza' },
+              { name: 'Greek Pizza', price: '$20', model: 'pizza' },
+              { name: 'Meat Pizza', price: '$18', model: 'pizza' }
+            ]
+          }
+        ]
       }
     };
+
+    const posterImageCache = {};
+    function getCachedPosterImage(dataUrl) {
+      if (!dataUrl) return null;
+      let entry = posterImageCache[dataUrl];
+      if (!entry) {
+        const img = new Image();
+        entry = { img, loaded: false };
+        img.onload = () => {
+          entry.loaded = true;
+          const modal = document.getElementById('template-creator-modal');
+          if (modal && modal.classList.contains('open') && creatorState.layout === 'special-poster') {
+            renderMenuCardToCanvas(document.getElementById('tpl-preview-canvas'), creatorState);
+          }
+        };
+        img.src = dataUrl;
+        posterImageCache[dataUrl] = entry;
+      }
+      return entry.loaded ? entry.img : null;
+    }
+
+    function drawChalkArrow(ctx, x1, y1, cx, cy, x2, y2) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.78)';
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.quadraticCurveTo(cx, cy, x2, y2);
+      ctx.stroke();
+      const ang = Math.atan2(y2 - cy, x2 - cx);
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - 12 * Math.cos(ang - 0.55), y2 - 12 * Math.sin(ang - 0.55));
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - 12 * Math.cos(ang + 0.55), y2 - 12 * Math.sin(ang + 0.55));
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawPosterFallbackFood(ctx, type, x, y, w, h) {
+      const cx = x + w / 2, cy = y + h / 2;
+      ctx.save();
+      const glow = ctx.createRadialGradient(cx, cy, 12, cx, cy, Math.max(w, h) * 0.55);
+      glow.addColorStop(0, 'rgba(245,158,11,0.22)');
+      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(x, y, w, h);
+
+      if (type === 'burger') {
+        // Stylized stacked burger illustration
+        ctx.fillStyle = '#c27829';
+        drawRoundedRect(ctx, cx - 96, cy + 52, 192, 34, 14); ctx.fill();
+        ctx.fillStyle = '#5c2d16';
+        drawRoundedRect(ctx, cx - 102, cy + 16, 204, 42, 14); ctx.fill();
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath(); ctx.moveTo(cx - 98, cy + 16); ctx.lineTo(cx + 98, cy + 16); ctx.lineTo(cx + 68, cy + 44); ctx.lineTo(cx + 22, cy + 18); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#dc2626';
+        drawRoundedRect(ctx, cx - 96, cy - 6, 192, 24, 10); ctx.fill();
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath();
+        ctx.moveTo(cx - 106, cy - 2);
+        for (let i = -5; i <= 5; i++) ctx.quadraticCurveTo(cx + i * 20, cy - (i % 2 ? 32 : 8), cx + i * 20 + 10, cy - 12);
+        ctx.lineTo(cx + 106, cy + 2); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#d98a35';
+        ctx.beginPath(); ctx.arc(cx, cy - 22, 100, Math.PI, 0, false); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fde68a';
+        [[-52,-68],[-18,-84],[22,-78],[58,-60],[-34,-48],[10,-52],[46,-42]].forEach(([sx,sy]) => {
+          ctx.beginPath(); ctx.ellipse(cx + sx, cy + sy, 4, 2, -0.3, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (type === 'sandwich') {
+        // Two stacked triangle sandwiches
+        [-42, 46].forEach(oy => {
+          ctx.fillStyle = '#d4a359';
+          drawRoundedRect(ctx, cx - 102, cy + oy - 34, 204, 18, 6); ctx.fill();
+          ctx.fillStyle = '#fef08a';
+          drawRoundedRect(ctx, cx - 98, cy + oy - 16, 196, 14, 4); ctx.fill();
+          ctx.fillStyle = '#dc2626';
+          drawRoundedRect(ctx, cx - 96, cy + oy - 2, 192, 12, 4); ctx.fill();
+          ctx.fillStyle = '#22c55e';
+          drawRoundedRect(ctx, cx - 104, cy + oy + 10, 208, 18, 8); ctx.fill();
+          ctx.fillStyle = '#c48f45';
+          drawRoundedRect(ctx, cx - 100, cy + oy + 26, 200, 14, 5); ctx.fill();
+        });
+      } else {
+        // Pizza illustration
+        ctx.fillStyle = 'rgba(255,255,255,0.14)';
+        ctx.beginPath(); ctx.ellipse(cx, cy + 54, 118, 28, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#d98a35';
+        ctx.beginPath(); ctx.ellipse(cx, cy + 28, 112, 46, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath(); ctx.ellipse(cx, cy + 22, 94, 34, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#dc2626';
+        [[-52,18],[-12,8],[34,16],[56,28],[-18,34],[20,32]].forEach(([px,py]) => {
+          ctx.beginPath(); ctx.ellipse(cx + px, cy + py, 12, 6, 0, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.fillStyle = '#16a34a';
+        [[-30,26],[10,20],[42,24]].forEach(([lx,ly]) => {
+          ctx.beginPath(); ctx.ellipse(cx + lx, cy + ly, 10, 4, -0.4, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+      ctx.restore();
+      ctx.fillStyle = 'rgba(248,250,252,0.58)';
+      ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Click Upload Photo to replace', cx, y + h - 10);
+    }
+
+    function renderSpecialPosterToCanvas(canvas, cfg) {
+      const W = 720, H = 1024;
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      const bg = cfg.bg || '#11151b';
+      const accent = cfg.accent || '#f59e0b';
+      const placedButtons = [];
+
+      // Dark chalkboard base with subtle depth vignette
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+      const vg = ctx.createRadialGradient(W * 0.52, H * 0.48, 80, W * 0.5, H * 0.5, H * 0.72);
+      vg.addColorStop(0, 'rgba(255,255,255,0.065)');
+      vg.addColorStop(1, 'rgba(0,0,0,0.48)');
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle diagonal texture lines for rich AR tracking features
+      ctx.strokeStyle = 'rgba(255,255,255,0.025)';
+      ctx.lineWidth = 2;
+      for (let i = -H; i < W + H; i += 34) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i - H * 0.5, H); ctx.stroke();
+      }
+
+      // Top-left logo (image or text)
+      const logoImg = getCachedPosterImage(cfg.logoImage);
+      if (logoImg) {
+        const lh = 44;
+        const lw = Math.min(160, (logoImg.naturalWidth / Math.max(1, logoImg.naturalHeight)) * lh);
+        ctx.drawImage(logoImg, 30, 26, lw, lh);
+      } else {
+        ctx.fillStyle = accent;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.font = '800 18px system-ui, -apple-system, sans-serif';
+        ctx.fillText(fitText(ctx, cfg.logoText || 'Logo Here', 180), 30, 30);
+      }
+
+      // Top-right script + bold split title
+      const script = (cfg.scriptText || 'Special').trim();
+      if (script) {
+        ctx.fillStyle = 'rgba(248,250,252,0.92)';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = 'italic 300 48px Georgia, "Times New Roman", serif';
+        ctx.fillText(fitText(ctx, script, 280), 474, 88);
+      }
+
+      const t1 = (cfg.titlePart1 || 'FOOD').toUpperCase();
+      const t2 = (cfg.titlePart2 || 'MENU').toUpperCase();
+      ctx.font = '900 78px Impact, "Arial Narrow", system-ui, sans-serif';
+      const w1 = ctx.measureText(t1).width;
+      const w2 = ctx.measureText(t2).width;
+      const gap = 16;
+      const startTitleX = 486 - (w1 + gap + w2) / 2;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = accent;
+      ctx.fillText(t1, startTitleX, 152);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(t2, startTitleX + w1 + gap, 152);
+
+      // 3 alternating photo + menu sections
+      const secs = (Array.isArray(cfg.sections) && cfg.sections.length)
+        ? cfg.sections.slice(0, 3)
+        : TEMPLATE_PRESETS['special-poster'].sections;
+
+      const bands = [
+        { y: 212, h: 252 },
+        { y: 484, h: 252 },
+        { y: 748, h: 248 }
+      ];
+
+      secs.forEach((sec, si) => {
+        const band = bands[si];
+        const imgLeft = sec.imageSide !== 'right';
+        const imgX = imgLeft ? 20 : 412;
+        const imgW = 288;
+        const imgY = band.y + 6;
+        const imgH = band.h - 12;
+
+        // Draw photo or built-in stylized food illustration
+        const imgObj = getCachedPosterImage(sec.imageData);
+        if (imgObj) {
+          ctx.save();
+          drawRoundedRect(ctx, imgX, imgY, imgW, imgH, 24);
+          ctx.clip();
+          const iw = imgObj.naturalWidth || 1;
+          const ih = imgObj.naturalHeight || 1;
+          const sc = Math.max(imgW / iw, imgH / ih);
+          const dw = iw * sc, dh = ih * sc;
+          ctx.drawImage(imgObj, imgX + (imgW - dw) / 2, imgY + (imgH - dh) / 2, dw, dh);
+          ctx.restore();
+          ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+          ctx.lineWidth = 2;
+          drawRoundedRect(ctx, imgX, imgY, imgW, imgH, 24);
+          ctx.stroke();
+        } else {
+          drawPosterFallbackFood(ctx, sec.fallbackIcon || (si === 0 ? 'burger' : si === 1 ? 'sandwich' : 'pizza'), imgX, imgY, imgW, imgH);
+        }
+
+        // Curved chalk arrow connecting photo & menu
+        if (imgLeft) {
+          drawChalkArrow(ctx, imgX + imgW + 6, band.y + 92, imgX + imgW + 24, band.y + 72, imgX + imgW + 44, band.y + 90);
+        } else {
+          drawChalkArrow(ctx, imgX - 42, band.y + 92, imgX - 24, band.y + 72, imgX - 4, band.y + 90);
+        }
+
+        // Text column
+        const txtX = imgLeft ? 344 : 44;
+        const txtW = 336;
+        const h1 = (sec.heading1 || '').toUpperCase();
+        const h2 = (sec.heading2 || 'MENU').toUpperCase();
+        ctx.font = '900 40px Impact, "Arial Narrow", system-ui, sans-serif';
+        const hw1 = ctx.measureText(h1).width;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = accent;
+        ctx.fillText(h1, txtX, band.y + 34);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(h2, txtX + hw1 + 10, band.y + 34);
+
+        // Accent rule under heading
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(txtX, band.y + 60);
+        ctx.lineTo(txtX + txtW - 12, band.y + 60);
+        ctx.stroke();
+
+        // Numbered dishes
+        const list = Array.isArray(sec.items) ? sec.items.slice(0, 6) : [];
+        const rowH = Math.min(40, (band.h - 76) / Math.max(1, list.length));
+        list.forEach((item, idx) => {
+          const ry = band.y + 84 + idx * rowH;
+          const labelText = `${idx + 1}. ${item.name || 'Dish'}`;
+          const priceStr = String(item.price || '').trim();
+          const priceDisplay = priceStr ? (priceStr.startsWith('-') ? priceStr : `-${priceStr}`) : '';
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.font = '700 22px system-ui, -apple-system, sans-serif';
+          ctx.fillText(fitText(ctx, labelText, txtW - 88), txtX, ry);
+
+          if (priceDisplay) {
+            ctx.fillStyle = accent;
+            ctx.textAlign = 'right';
+            ctx.font = '800 22px system-ui, -apple-system, sans-serif';
+            ctx.fillText(priceDisplay, txtX + txtW - 14, ry);
+          }
+
+          placedButtons.push({
+            label: (item.name || `Dish ${idx + 1}`).trim(),
+            model: MODEL_OPTIONS.some(m => m.value === item.model) ? item.model : (si === 2 ? 'pizza' : 'burger'),
+            x: Math.min(0.95, Math.max(0.05, (txtX + txtW * 0.45) / W)),
+            y: Math.min(0.95, Math.max(0.05, ry / H)),
+            mx: Math.min(0.95, Math.max(0.05, (imgX + imgW / 2) / W)),
+            my: Math.min(0.95, Math.max(0.05, (imgY + imgH / 2) / H)),
+            scale: 1.0
+          });
+        });
+      });
+
+      // Bottom-right vertical discount ribbon
+      if (cfg.discountShow !== false && (cfg.discountPct || cfg.discountLabel)) {
+        const rx = W - 68, rw = 52, ry = 760, rh = H - ry;
+        ctx.fillStyle = accent;
+        ctx.fillRect(rx, ry, rw, rh);
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(rx + 6, ry + 186);
+        ctx.lineTo(rx + rw - 6, ry + 186);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(rx + rw / 2, ry + 96);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '900 26px Impact, "Arial Narrow", system-ui, sans-serif';
+        ctx.fillText(fitText(ctx, (cfg.discountLabel || 'DISCOUNT').toUpperCase(), 154), 0, 0);
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(rx + rw / 2, ry + 226);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '900 24px Impact, "Arial Narrow", system-ui, sans-serif';
+        ctx.fillText(fitText(ctx, String(cfg.discountPct || '15%'), 68), 0, 0);
+        ctx.restore();
+      }
+
+      return {
+        dataUrl: canvas.toDataURL('image/png'),
+        aspect: W / H,
+        buttons: placedButtons
+      };
+    }
 
     function isHexDark(hex) {
       const clean = String(hex || '#1e293b').replace('#', '');
@@ -1653,6 +2120,9 @@
     }
 
     function renderMenuCardToCanvas(canvas, cfg) {
+      if (cfg && cfg.layout === 'special-poster') {
+        return renderSpecialPosterToCanvas(canvas, cfg);
+      }
       const isPortrait = cfg.orientation === 'portrait';
       const W = isPortrait ? 720 : 1024;
       const H = isPortrait ? 1024 : 720;
@@ -2003,7 +2473,162 @@
       `).join('');
     }
 
+    function renderPosterSectionsEditor() {
+      const wrap = document.getElementById('poster-sections-editor');
+      if (!wrap || creatorState.layout !== 'special-poster') return;
+      const secs = creatorState.sections || [];
+      wrap.innerHTML = secs.map((sec, si) => `
+        <div class="poster-sec-card">
+          <div class="poster-sec-head">
+            <strong style="font-size:11px; color:var(--accent);">Section ${si + 1} (${sec.imageSide === 'right' ? 'Photo Right' : 'Photo Left'})</strong>
+            <button class="btn" type="button" style="padding:3px 7px; font-size:10px;" onclick="addPosterItem(${si})">+ Dish</button>
+          </div>
+          <div class="poster-img-row">
+            ${sec.imageData
+              ? `<img class="poster-img-thumb" src="${sec.imageData}" alt="" />`
+              : `<div class="poster-img-thumb">${si === 0 ? '🍔' : si === 1 ? '🥪' : '🍕'}</div>`}
+            <label class="btn" style="justify-content:center; padding:6px 8px; font-size:11px; cursor:pointer;">
+              📷 ${sec.imageData ? 'Change Photo' : 'Upload Food Photo'}
+              <input type="file" accept="image/*" class="file-input-hidden" onchange="uploadPosterImage('section', ${si}, this)" />
+            </label>
+            <button class="btn" type="button" style="padding:5px 8px; font-size:10px;" onclick="clearPosterImage('section', ${si})">✕</button>
+          </div>
+          <div class="creator-row-2">
+            <input type="text" placeholder="Heading (e.g. BURGER)" value="${escapeHtml(sec.heading1 || '')}" oninput="updatePosterSection(${si}, 'heading1', this.value)" />
+            <input type="text" placeholder="Word 2 (e.g. MENU)" value="${escapeHtml(sec.heading2 || '')}" oninput="updatePosterSection(${si}, 'heading2', this.value)" />
+          </div>
+          <div style="display:flex; flex-direction:column; gap:5px;">
+            ${(sec.items || []).map((item, di) => `
+              <div class="poster-dish-row">
+                <input type="text" placeholder="Dish name" value="${escapeHtml(item.name || '')}" oninput="updatePosterItem(${si}, ${di}, 'name', this.value)" />
+                <input type="text" placeholder="$19" value="${escapeHtml(item.price || '')}" oninput="updatePosterItem(${si}, ${di}, 'price', this.value)" />
+                <select onchange="updatePosterItem(${si}, ${di}, 'model', this.value)">
+                  ${MODEL_OPTIONS.map(m => `<option value="${m.value}" ${item.model === m.value ? 'selected' : ''}>${escapeHtml(m.label)}</option>`).join('')}
+                </select>
+                <button type="button" title="Remove dish" onclick="removePosterItem(${si}, ${di})">✕</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function syncPosterColorsFromInputs() {
+      creatorState.bg = document.getElementById('poster-bg-color').value;
+      creatorState.accent = document.getElementById('poster-accent-color').value;
+      document.getElementById('tpl-bg-color').value = creatorState.bg;
+      document.getElementById('tpl-accent-color').value = creatorState.accent;
+      updateCreatorPreview();
+    }
+
+    function updatePosterSection(si, key, val) {
+      if (!creatorState.sections || !creatorState.sections[si]) return;
+      creatorState.sections[si][key] = val;
+      updateCreatorPreview();
+    }
+
+    function updatePosterItem(si, di, key, val) {
+      if (!creatorState.sections || !creatorState.sections[si] || !creatorState.sections[si].items[di]) return;
+      creatorState.sections[si].items[di][key] = val;
+      updateCreatorPreview();
+    }
+
+    function addPosterItem(si) {
+      const sec = creatorState.sections && creatorState.sections[si];
+      if (!sec) return;
+      if (sec.items.length >= 6) {
+        showToast('Up to 6 dishes per section keeps the poster clean.');
+        return;
+      }
+      sec.items.push({ name: 'New Dish', price: '$15', model: si === 2 ? 'pizza' : 'burger' });
+      renderPosterSectionsEditor();
+      updateCreatorPreview();
+    }
+
+    function removePosterItem(si, di) {
+      const sec = creatorState.sections && creatorState.sections[si];
+      if (!sec || sec.items.length <= 1) {
+        showToast('Keep at least 1 dish per section.');
+        return;
+      }
+      sec.items.splice(di, 1);
+      renderPosterSectionsEditor();
+      updateCreatorPreview();
+    }
+
+    function uploadPosterImage(kind, secIdx, inputEl) {
+      const file = inputEl && inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          // Resize cleanly so saved templates fit comfortably in localStorage
+          const maxDim = kind === 'logo' ? 280 : 520;
+          const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+          const c = document.createElement('canvas');
+          c.width = Math.max(16, Math.round(img.naturalWidth * scale));
+          c.height = Math.max(16, Math.round(img.naturalHeight * scale));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          const dataUrl = c.toDataURL('image/png');
+          if (kind === 'logo') {
+            creatorState.logoImage = dataUrl;
+            syncPosterLogoThumb();
+          } else if (creatorState.sections && creatorState.sections[secIdx]) {
+            creatorState.sections[secIdx].imageData = dataUrl;
+            renderPosterSectionsEditor();
+          }
+          getCachedPosterImage(dataUrl);
+          updateCreatorPreview();
+          showToast('Updated poster image!');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearPosterImage(kind, secIdx) {
+      if (kind === 'logo') {
+        creatorState.logoImage = '';
+        syncPosterLogoThumb();
+      } else if (creatorState.sections && creatorState.sections[secIdx]) {
+        creatorState.sections[secIdx].imageData = '';
+        renderPosterSectionsEditor();
+      }
+      updateCreatorPreview();
+    }
+
+    function syncPosterLogoThumb() {
+      const el = document.getElementById('poster-logo-thumb');
+      if (!el) return;
+      if (creatorState.logoImage) {
+        el.innerHTML = `<img src="${creatorState.logoImage}" style="width:100%;height:100%;object-fit:contain;border-radius:5px;" alt="" />`;
+      } else {
+        el.textContent = 'Logo';
+      }
+    }
+
     function syncCreatorFormFromState() {
+      const isPoster = creatorState.layout === 'special-poster';
+      const posterWrap = document.getElementById('creator-poster-fields');
+      const classicWrap = document.getElementById('creator-classic-fields');
+      if (posterWrap) posterWrap.style.display = isPoster ? 'flex' : 'none';
+      if (classicWrap) classicWrap.style.display = isPoster ? 'none' : 'flex';
+
+      if (isPoster) {
+        document.getElementById('poster-logo-text').value = creatorState.logoText || '';
+        document.getElementById('poster-script').value = creatorState.scriptText || '';
+        document.getElementById('poster-title1').value = creatorState.titlePart1 || '';
+        document.getElementById('poster-title2').value = creatorState.titlePart2 || '';
+        document.getElementById('poster-disc-label').value = creatorState.discountLabel || '';
+        document.getElementById('poster-disc-pct').value = creatorState.discountPct || '';
+        document.getElementById('poster-disc-show').checked = creatorState.discountShow !== false;
+        document.getElementById('poster-bg-color').value = creatorState.bg || '#11151b';
+        document.getElementById('poster-accent-color').value = creatorState.accent || '#f59e0b';
+        syncPosterLogoThumb();
+        renderPosterSectionsEditor();
+      }
+
       document.getElementById('tpl-title').value = creatorState.title || '';
       document.getElementById('tpl-subtitle').value = creatorState.subtitle || '';
       document.getElementById('tpl-orientation').value = creatorState.orientation || 'landscape';
@@ -2018,6 +2643,20 @@
     }
 
     function syncCreatorStateFromForm() {
+      if (creatorState.layout === 'special-poster') {
+        creatorState.logoText = document.getElementById('poster-logo-text').value;
+        creatorState.scriptText = document.getElementById('poster-script').value;
+        creatorState.titlePart1 = document.getElementById('poster-title1').value;
+        creatorState.titlePart2 = document.getElementById('poster-title2').value;
+        creatorState.discountLabel = document.getElementById('poster-disc-label').value;
+        creatorState.discountPct = document.getElementById('poster-disc-pct').value;
+        creatorState.discountShow = document.getElementById('poster-disc-show').checked;
+        creatorState.bg = document.getElementById('poster-bg-color').value;
+        creatorState.accent = document.getElementById('poster-accent-color').value;
+        creatorState.orientation = 'portrait';
+        creatorState.title = `${creatorState.titlePart1 || 'FOOD'} ${creatorState.titlePart2 || 'MENU'}`.trim();
+        return;
+      }
       creatorState.title = document.getElementById('tpl-title').value;
       creatorState.subtitle = document.getElementById('tpl-subtitle').value;
       creatorState.orientation = document.getElementById('tpl-orientation').value;
@@ -2035,7 +2674,10 @@
       renderMenuCardToCanvas(canvas, creatorState);
       const meta = document.getElementById('tpl-preview-meta');
       if (meta) {
-        meta.textContent = `${creatorState.orientation === 'portrait' ? 'Portrait 720×1024' : 'Landscape 1024×720'} • ${creatorState.items.length} dish${creatorState.items.length === 1 ? '' : 'es'} • Ready for MindAR`;
+        const totalDishes = creatorState.layout === 'special-poster'
+          ? (creatorState.sections || []).reduce((acc, s) => acc + ((s.items && s.items.length) || 0), 0)
+          : creatorState.items.length;
+        meta.textContent = `${creatorState.orientation === 'portrait' ? 'Portrait 720×1024' : 'Landscape 1024×720'} • ${totalDishes} dish${totalDishes === 1 ? '' : 'es'} • Ready for MindAR`;
       }
     }
 
