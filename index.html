@@ -2373,7 +2373,6 @@
       mesh.position.set((mp.x - 0.5) * w, CATALOGUE_SURFACE_Y + mp.h, (mp.y - 0.5) * h);
       activeFoodGroup.add(mesh);
       document.querySelectorAll('.ar-vbtn-3d').forEach(el => el.classList.toggle('active', Number(el.dataset.id) === b.id));
-      document.querySelectorAll('.ar-vbtn-3d').forEach(el => el.classList.toggle('active', Number(el.dataset.id) === b.id));
       document.querySelectorAll('#studio-mobile-dock .mobile-dock-btn').forEach(el => el.classList.toggle('active', Number(el.dataset.id) === b.id));
       document.getElementById('preview-status').textContent = buttonConcept === 'mobile'
         ? `Showing 3D: ${b.label} — tap a button below or drag the 3D model to reposition`
@@ -2381,9 +2380,45 @@
     }
 
     // ---------- EXPORT MOBILE MINDAR HTML & QR ----------
+    let qrCheckSeq = 0;
+
+    function checkSameOriginQrUrl(url) {
+      const warn = document.getElementById('qr-warning');
+      if (!warn || !url || !/^https:\/\//i.test(url)) return;
+      let parsed;
+      try { parsed = new URL(url); } catch (_) { return; }
+      if (parsed.origin !== window.location.origin) return;
+
+      const seq = ++qrCheckSeq;
+      fetch(parsed.href, { method: 'HEAD', cache: 'no-store' })
+        .then(res => {
+          if (seq !== qrCheckSeq) return;
+          if (!res.ok) {
+            warn.style.display = 'block';
+            warn.style.color = '#fca5a5';
+            warn.style.borderColor = 'rgba(239,68,68,0.45)';
+            warn.style.background = 'rgba(239,68,68,0.14)';
+            warn.textContent = `Page not found (${res.status}) at ${parsed.pathname}. Download ar.html below, upload it with targets.mind to your site, and wait for deploy before scanning this QR.`;
+          } else {
+            warn.style.display = 'block';
+            warn.style.color = '#6ee7b7';
+            warn.style.borderColor = 'rgba(16,185,129,0.45)';
+            warn.style.background = 'rgba(16,185,129,0.14)';
+            warn.textContent = `Live AR viewer found at ${parsed.pathname} — ready to scan!`;
+          }
+        })
+        .catch(() => {
+          // Ignore network/offline errors silently
+        });
+    }
+
     function updateQrWarning(url) {
       const warn = document.getElementById('qr-warning');
       if (!warn) return;
+      warn.style.color = '#fde68a';
+      warn.style.borderColor = 'rgba(245,158,11,0.35)';
+      warn.style.background = 'rgba(245,158,11,0.14)';
+
       const val = (url || '').trim();
       const isLocal = /^file:\/\//i.test(val) || /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:|\/|$)/i.test(val);
       const hasDuplicateSuffix = /index(%20|\s|\()+\d+\)?\.html/i.test(val);
@@ -2392,7 +2427,7 @@
 
       if (!val || isLocal) {
         warn.style.display = 'block';
-        warn.textContent = 'Note: Phones cannot open localhost / 127.0.0.1 / file:// links. Upload your downloaded AR viewer (ar.html or index.html) + matching targets.mind to Vercel or Netlify Drop and paste that HTTPS URL here.';
+        warn.textContent = 'Note: Phones cannot open localhost / 127.0.0.1 / file:// links. Download ar.html + targets.mind, upload them to Vercel / Netlify / GitHub Pages, and paste that live HTTPS URL above.';
       } else if (!/^https:\/\//i.test(val)) {
         warn.style.display = 'block';
         warn.textContent = 'Mobile cameras require an https:// link to open the webcam for MindAR.';
@@ -2405,6 +2440,7 @@
       } else {
         warn.style.display = 'none';
         warn.textContent = '';
+        checkSameOriginQrUrl(val);
       }
     }
 
@@ -2413,6 +2449,14 @@
       const targetUrl = (url || '').trim();
       updateQrWarning(targetUrl);
       qrBox.innerHTML = '';
+      if (!targetUrl || !/^https:\/\//i.test(targetUrl)) {
+        qrBox.style.color = '#0f172a';
+        qrBox.style.fontSize = '12px';
+        qrBox.style.lineHeight = '1.45';
+        qrBox.style.maxWidth = '210px';
+        qrBox.textContent = 'Upload ar.html + targets.mind, then paste your live https:// link above to generate the QR code.';
+        return;
+      }
       if (typeof QRCode === 'undefined') {
         qrBox.style.color = '#0f172a';
         qrBox.style.fontSize = '12px';
@@ -2421,7 +2465,7 @@
       }
       try {
         new QRCode(qrBox, {
-          text: targetUrl || window.location.href,
+          text: targetUrl,
           width: 184,
           height: 184,
           correctLevel: QRCode.CorrectLevel.M
@@ -2536,8 +2580,17 @@
     function openExportModal() {
       const inp = document.getElementById('qr-url-input');
       if (!inp.value && /^https:\/\//i.test(window.location.href)) {
-        // Suggest sibling ar.html path instead of pointing QR back at the Studio editor
-        inp.value = window.location.href.split('#')[0].split('?')[0].replace(/\/[^/]*$/, '/ar.html');
+        try {
+          const base = new URL(window.location.href);
+          base.hash = '';
+          base.search = '';
+          const dir = base.pathname.endsWith('/')
+            ? base.pathname
+            : base.pathname.replace(/\/[^/]*$/, '/');
+          inp.value = `${base.origin}${dir}ar.html`;
+        } catch (_) {
+          // Leave blank if URL cannot be parsed
+        }
       }
       renderQR(inp.value);
       document.getElementById('export-modal').classList.add('open');
