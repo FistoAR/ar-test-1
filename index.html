@@ -1011,8 +1011,65 @@
       padding: 8px 10px; border-radius: 8px; margin-bottom: 10px;
     }
 
-    /* 3D Preview Stage */
-    #preview-view { width: 100%; height: 100%; position: relative; display: none; }
+    /* 3D Preview Stage & Device Frame (Phone / Tablet / Full) */
+    #preview-view { width: 100%; height: 100%; position: relative; display: none; background: radial-gradient(circle at 50% 45%, rgba(245,158,11,0.06), transparent 55%), var(--bg); }
+    .device-switch-bar {
+      position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 25;
+      display: none; align-items: center; gap: 4px;
+      background: rgba(11,17,32,0.92); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); padding: 4px; border-radius: 999px;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.45);
+    }
+    #preview-view.show-device-bar .device-switch-bar { display: flex; }
+    .device-tab {
+      background: transparent; color: var(--muted); border: none;
+      padding: 6px 13px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+      cursor: pointer; transition: 0.15s; white-space: nowrap;
+    }
+    .device-tab:hover { color: var(--text); }
+    .device-tab.active { background: var(--accent); color: #0f172a; }
+
+    #device-frame {
+      position: absolute; inset: 0; overflow: hidden;
+      transition: width 0.25s ease, height 0.25s ease, border-radius 0.25s ease;
+    }
+    #preview-view.device-phone #device-frame {
+      inset: auto; top: 53%; left: 50%; transform: translate(-50%, -50%);
+      width: min(360px, calc(100% - 28px));
+      height: min(680px, calc(100% - 76px));
+      border-radius: 38px;
+      border: 10px solid #1e293b;
+      box-shadow: 0 28px 70px rgba(0,0,0,0.68), 0 0 0 1.5px rgba(255,255,255,0.14);
+      background: #0b1120;
+    }
+    #preview-view.device-phone #device-frame::before {
+      content: ""; position: absolute; top: 9px; left: 50%; transform: translateX(-50%);
+      width: 86px; height: 20px; border-radius: 999px; background: #020617;
+      border: 1px solid rgba(255,255,255,0.08); z-index: 22; pointer-events: none;
+    }
+    #preview-view.device-phone #device-frame::after {
+      content: ""; position: absolute; bottom: 7px; left: 50%; transform: translateX(-50%);
+      width: 110px; height: 4px; border-radius: 999px; background: rgba(248,250,252,0.55);
+      z-index: 22; pointer-events: none;
+    }
+    #preview-view.device-tablet #device-frame {
+      inset: auto; top: 53%; left: 50%; transform: translate(-50%, -50%);
+      width: min(740px, calc(100% - 36px));
+      height: min(540px, calc(100% - 80px));
+      border-radius: 26px;
+      border: 12px solid #1e293b;
+      box-shadow: 0 28px 70px rgba(0,0,0,0.65), 0 0 0 1.5px rgba(255,255,255,0.14);
+      background: #0b1120;
+    }
+    #preview-view.device-tablet #device-frame::before {
+      content: ""; position: absolute; top: 50%; left: -8px; transform: translateY(-50%);
+      width: 5px; height: 5px; border-radius: 999px; background: #020617; z-index: 22; pointer-events: none;
+    }
+    #preview-view.device-phone .preview-pill.top { top: 38px; font-size: 11px; padding: 6px 12px; max-width: 90%; }
+    #preview-view.device-phone .mobile-dock-preview.style-top { top: 36px; }
+    #preview-view.device-phone .mobile-dock-preview.style-bottom { bottom: 20px; }
+    #preview-view.device-phone .mobile-dock-preview.style-grid { bottom: 20px; width: calc(100% - 20px); }
+    #preview-view.device-phone .mobile-dock-preview { max-width: calc(100% - 16px); }
     #three-container { width: 100%; height: 100%; }
     #floating-labels { position: absolute; inset: 0; pointer-events: none; }
     .ar-vbtn-3d {
@@ -1175,16 +1232,33 @@
     }
     .gallery-card:hover .gallery-open-pill { background: var(--accent); color: #0f172a; }
     .creator-grid {
+      --creator-right-w: 400px;
       flex: 1; min-height: 0;
-      display: grid; grid-template-columns: 282px 1fr 312px; gap: 0;
+      display: grid; grid-template-columns: 282px minmax(0, 1fr) var(--creator-right-w); gap: 0;
       align-items: stretch; overflow: hidden;
     }
     .creator-side {
-      background: rgba(19,28,46,0.94); padding: 14px; overflow-y: auto;
-      display: flex; flex-direction: column; gap: 12px;
+      background: rgba(19,28,46,0.94); padding: 14px; overflow-y: auto; overflow-x: hidden;
+      display: flex; flex-direction: column; gap: 12px; min-width: 0;
     }
     .creator-side-left { border-right: 1px solid var(--border); }
-    .creator-side-right { border-left: 1px solid var(--border); }
+    .creator-side-right { border-left: 1px solid var(--border); position: relative; }
+    .creator-resizer {
+      position: absolute; top: 0; left: -3px; bottom: 0; width: 7px;
+      cursor: col-resize; z-index: 20; touch-action: none;
+      transition: background 0.15s;
+    }
+    .creator-resizer:hover, .creator-resizer.dragging {
+      background: rgba(245,158,11,0.55);
+    }
+    .poster-sec-toggle {
+      display: flex; align-items: center; gap: 6px; background: none; border: none;
+      color: var(--accent); font-size: 11.5px; font-weight: 800; cursor: pointer;
+      padding: 2px 0; text-align: left; flex: 1;
+    }
+    .poster-sec-body { display: flex; flex-direction: column; gap: 7px; }
+    .poster-sec-card.collapsed .poster-sec-body { display: none; }
+    .poster-dish-row input, .poster-dish-row select { min-width: 0; width: 100%; }
     .creator-preview-pane {
       position: relative;
       background:
@@ -1345,14 +1419,6 @@
         <button class="btn btn-primary" type="button" onclick="openTemplateCreator()">✨ Create Menu Card Template</button>
       </div>
 
-      <div class="section-title" style="justify-content:center; margin-top:4px;">Or start instantly with a template</div>
-      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
-        <button class="btn" type="button" onclick="openTemplateCreator('special-poster')">🔥 Special Food Poster</button>
-        <button class="btn" type="button" onclick="loadTemplate('south-indian')">South Indian</button>
-        <button class="btn" type="button" onclick="loadTemplate('biryani')">Royal Biryani</button>
-        <button class="btn" type="button" onclick="loadTemplate('cafe')">Modern Cafe</button>
-      </div>
-
       <div id="upload-saved-wrap" style="display:none; margin-top:16px; padding-top:12px; border-top:1px solid var(--border);">
         <div class="section-title" style="justify-content:center;">My Saved Templates</div>
         <div class="saved-tpl-row" id="upload-saved-templates"></div>
@@ -1369,9 +1435,8 @@
     </div>
 
     <div class="mode-switch" role="tablist" aria-label="Studio steps">
-      <button class="mode-tab active" id="tab-edit" onclick="setMode('edit')">1. Place Buttons</button>
-      <button class="mode-tab" id="tab-preview" onclick="setMode('preview')">2. 3D Studio</button>
-      <button class="mode-tab export-step" type="button" onclick="openExportModal()">3. Export &amp; QR</button>
+      <button class="mode-tab" id="tab-preview" onclick="setMode('preview')">3D Studio</button>
+      <button class="mode-tab export-step" type="button" onclick="openExportModal()">Export &amp; QR</button>
     </div>
 
     <div class="toolbar">
@@ -1406,11 +1471,11 @@
       <div class="panel-card">
         <div class="section-title">Button Concept</div>
         <div class="concept-grid">
-          <button type="button" class="concept-card active" id="sidebar-concept-virtual" onclick="setButtonConcept('virtual')">
+          <button type="button" class="concept-card active" id="sidebar-concept-virtual" onclick="setButtonConcept('virtual', true)">
             <span class="concept-title">Virtual Button</span>
             <span class="concept-sub">On menu card (AR)</span>
           </button>
-          <button type="button" class="concept-card" id="sidebar-concept-mobile" onclick="setButtonConcept('mobile')">
+          <button type="button" class="concept-card" id="sidebar-concept-mobile" onclick="setButtonConcept('mobile', true)">
             <span class="concept-title">Mobile Screen</span>
             <span class="concept-sub">Phone nav bar</span>
           </button>
@@ -1448,10 +1513,17 @@
 
       <!-- 3D AR Preview -->
       <div id="preview-view">
-        <div id="three-container"></div>
-        <div id="floating-labels"></div>
-        <div class="mobile-dock-preview" id="studio-mobile-dock"></div>
-        <div class="preview-pill" id="preview-status">Click any Virtual Button on the catalogue to view its 3D model above</div>
+        <div class="device-switch-bar" id="device-switch-bar">
+          <button type="button" class="device-tab active" data-dev="phone" onclick="setPreviewDevice('phone')">📱 Phone</button>
+          <button type="button" class="device-tab" data-dev="tablet" onclick="setPreviewDevice('tablet')">📟 Tablet</button>
+          <button type="button" class="device-tab" data-dev="full" onclick="setPreviewDevice('full')">🖥 Full</button>
+        </div>
+        <div id="device-frame">
+          <div id="three-container"></div>
+          <div id="floating-labels"></div>
+          <div class="mobile-dock-preview" id="studio-mobile-dock"></div>
+          <div class="preview-pill" id="preview-status">Click any Virtual Button on the catalogue to view its 3D model above</div>
+        </div>
       </div>
     </main>
 
@@ -1751,8 +1823,12 @@
           </div>
         </main>
 
-        <!-- RIGHT SIDEBAR (INSPECTOR): Menu Items or Poster Photo Sections -->
-        <aside class="creator-side creator-side-right">
+        <!-- RIGHT SIDEBAR (INSPECTOR): Expandable Menu Items or Poster Photo Sections -->
+        <aside class="creator-side creator-side-right" id="creator-side-right">
+          <div class="creator-resizer" id="creator-right-resizer" title="Drag to resize panel"></div>
+          <div style="display:flex; justify-content:flex-end; align-items:center; gap:6px;">
+            <button class="btn" type="button" id="btn-creator-expand" style="padding:4px 9px; font-size:11px;" onclick="toggleCreatorRightExpand()">↔ Expand</button>
+          </div>
           <div id="classic-right-wrap" style="display:flex; flex-direction:column; gap:10px;">
             <div class="section-title"><span>Menu Items</span><span class="val-pill" id="tpl-item-count">0</span></div>
             <button class="btn btn-primary" type="button" style="width:100%; justify-content:center;" onclick="addCreatorItem()">+ Add Dish</button>
@@ -2850,16 +2926,72 @@
       `).join('');
     }
 
+    let posterOpenSecs = { 0: true, 1: true, 2: true };
+    let creatorRightExpanded = false;
+
+    function togglePosterSec(si) {
+      posterOpenSecs[si] = posterOpenSecs[si] === false ? true : false;
+      renderPosterSectionsEditor();
+    }
+
+    function toggleCreatorRightExpand() {
+      const grid = document.getElementById('creator-editor-view');
+      const btn = document.getElementById('btn-creator-expand');
+      if (!grid) return;
+      creatorRightExpanded = !creatorRightExpanded;
+      const w = creatorRightExpanded ? Math.min(620, Math.round(window.innerWidth * 0.48)) : 400;
+      grid.style.setProperty('--creator-right-w', `${w}px`);
+      if (btn) btn.textContent = creatorRightExpanded ? '→← Fit' : '↔ Expand';
+    }
+
+    // Draggable vertical resizer for right editor sidebar
+    (function initCreatorResizer() {
+      const handle = document.getElementById('creator-right-resizer');
+      const grid = document.getElementById('creator-editor-view');
+      const btn = document.getElementById('btn-creator-expand');
+      if (!handle || !grid) return;
+      handle.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        handle.classList.add('dragging');
+        if (handle.setPointerCapture) handle.setPointerCapture(e.pointerId);
+        const onMove = (ev) => {
+          const maxW = Math.min(720, Math.round(window.innerWidth * 0.62));
+          const w = Math.max(280, Math.min(maxW, Math.round(window.innerWidth - ev.clientX)));
+          grid.style.setProperty('--creator-right-w', `${w}px`);
+          creatorRightExpanded = w > 480;
+          if (btn) btn.textContent = creatorRightExpanded ? '→← Fit' : '↔ Expand';
+        };
+        const onUp = (ev) => {
+          handle.classList.remove('dragging');
+          if (handle.releasePointerCapture) {
+            try { handle.releasePointerCapture(ev.pointerId); } catch (_) {}
+          }
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onUp);
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+      });
+    })();
+
     function renderPosterSectionsEditor() {
       const wrap = document.getElementById('poster-sections-editor');
       if (!wrap || creatorState.layout !== 'special-poster') return;
       const secs = creatorState.sections || [];
-      wrap.innerHTML = secs.map((sec, si) => `
-        <div class="poster-sec-card">
+      wrap.innerHTML = secs.map((sec, si) => {
+        const isOpen = posterOpenSecs[si] !== false;
+        return `
+        <div class="poster-sec-card ${isOpen ? '' : 'collapsed'}">
           <div class="poster-sec-head">
-            <strong style="font-size:11px; color:var(--accent);">Section ${si + 1} (${sec.imageSide === 'right' ? 'Photo Right' : 'Photo Left'})</strong>
-            <button class="btn" type="button" style="padding:3px 7px; font-size:10px;" onclick="addPosterItem(${si})">+ Dish</button>
+            <button type="button" class="poster-sec-toggle" onclick="togglePosterSec(${si})">
+              <span>${isOpen ? '▾' : '▸'}</span>
+              <span>Section ${si + 1} (${sec.imageSide === 'right' ? 'Photo Right' : 'Photo Left'})</span>
+            </button>
+            <button class="btn" type="button" style="padding:3px 8px; font-size:10px;" onclick="addPosterItem(${si})">+ Dish</button>
           </div>
+          <div class="poster-sec-body">
           <div class="poster-img-row">
             ${sec.imageData
               ? `<img class="poster-img-thumb" src="${sec.imageData}" alt="" />`
@@ -2876,7 +3008,7 @@
           </div>
           <div style="display:flex; flex-direction:column; gap:5px;">
             ${(sec.items || []).map((item, di) => `
-              <div class="poster-dish-row">
+              <div class="poster-dish-row" style="grid-template-columns: minmax(0,1fr) 62px 98px 26px;">
                 <input type="text" placeholder="Dish name" value="${escapeHtml(item.name || '')}" oninput="updatePosterItem(${si}, ${di}, 'name', this.value)" />
                 <input type="text" placeholder="$19" value="${escapeHtml(item.price || '')}" oninput="updatePosterItem(${si}, ${di}, 'price', this.value)" />
                 <select onchange="updatePosterItem(${si}, ${di}, 'model', this.value)">
@@ -2886,8 +3018,9 @@
               </div>
             `).join('')}
           </div>
-        </div>
-      `).join('');
+          </div>
+        </div>`;
+      }).join('');
     }
 
     function syncPosterColorsFromInputs() {
@@ -3640,7 +3773,7 @@
       }
     });
 
-    function setButtonConcept(concept) {
+    function setButtonConcept(concept, switchToEditor) {
       buttonConcept = concept === 'mobile' ? 'mobile' : 'virtual';
       const isMobile = buttonConcept === 'mobile';
 
@@ -3682,8 +3815,17 @@
           : 'Exporting: <strong>Virtual Button (On Catalogue)</strong> — tap buttons directly on the printed menu.';
       }
 
-      renderEditor();
-      if (currentMode === 'preview') syncThreeStudio();
+      if (switchToEditor && !isMobile) {
+        setPreviewDevice('full');
+        setMode('edit');
+      } else if (switchToEditor && isMobile) {
+        setMode('preview');
+        setPreviewDevice(previewDevice === 'tablet' ? 'tablet' : 'phone');
+      } else {
+        syncDevicePreviewChrome();
+        renderEditor();
+        if (currentMode === 'preview') syncThreeStudio();
+      }
       const exportModal = document.getElementById('export-modal');
       if (exportModal && exportModal.classList.contains('open')) {
         const inp = document.getElementById('qr-url-input');
@@ -4045,14 +4187,40 @@
       if (currentMode === 'preview') syncThreeStudio();
     }
 
+    let previewDevice = 'full'; // 'phone' | 'tablet' | 'full'
+
+    function syncDevicePreviewChrome() {
+      const pv = document.getElementById('preview-view');
+      if (!pv) return;
+      const showBar = buttonConcept === 'mobile';
+      pv.classList.toggle('show-device-bar', showBar);
+      pv.classList.toggle('device-phone', showBar && previewDevice === 'phone');
+      pv.classList.toggle('device-tablet', showBar && previewDevice === 'tablet');
+      document.querySelectorAll('.device-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.dev === previewDevice);
+      });
+    }
+
+    function setPreviewDevice(dev) {
+      previewDevice = (dev === 'phone' || dev === 'tablet') ? dev : 'full';
+      syncDevicePreviewChrome();
+      setTimeout(() => { handleThreeResize(); }, 20);
+      setTimeout(() => { handleThreeResize(); }, 280);
+    }
+
     // ---------- MODE SWITCH ----------
     function setMode(mode) {
       currentMode = mode;
-      document.getElementById('tab-edit').classList.toggle('active', mode === 'edit');
-      document.getElementById('tab-preview').classList.toggle('active', mode === 'preview');
+      const tabEdit = document.getElementById('tab-edit');
+      const tabPreview = document.getElementById('tab-preview');
+      if (tabEdit) tabEdit.classList.toggle('active', mode === 'edit');
+      if (tabPreview) tabPreview.classList.toggle('active', mode === 'preview');
       document.getElementById('editor-view').style.display = mode === 'edit' ? 'flex' : 'none';
       document.getElementById('preview-view').style.display = mode === 'preview' ? 'block' : 'none';
-      if (mode === 'preview') initThreePreview();
+      if (mode === 'preview') {
+        syncDevicePreviewChrome();
+        initThreePreview();
+      }
     }
 
     // ---------- 3D STUDIO (THREE.JS) ----------
