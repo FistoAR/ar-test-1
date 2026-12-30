@@ -3210,7 +3210,7 @@
         model.object3D.scale.set(s, s, s);
       } else {
         model.setAttribute('rotation', '0 0 ' + rotDeg.toFixed(1));
-        model.setAttribute('scale', `${s.toFixed(3)} ${s.toFixed(3)} ${s.toFixed(3)}`);
+        model.setAttribute('scale', s.toFixed(3) + ' ' + s.toFixed(3) + ' ' + s.toFixed(3));
       }
     }
 
