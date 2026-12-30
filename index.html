@@ -110,9 +110,46 @@
       var isMobile = cfg.c === 'm';
       var navStyle = (cfg.n === 'top' || cfg.n === 'side' || cfg.n === 'drawer' || cfg.n === 'grid') ? cfg.n : 'bottom';
       var aspect = (typeof cfg.a === 'number' && cfg.a > 0.1) ? cfg.a : 1.42;
+      var studioWorldW = 3.0 * aspect;
       var targetH = 1.0 / aspect;
       var items = Array.isArray(cfg.b) ? cfg.b : [];
       var labels = items.map(function (b) { return String(b.l || 'Dish'); });
+
+      // Generate exact same rounded white-bordered pill texture as 3D Studio
+      function makePillDataUrl(text, isActive) {
+        var c = document.createElement('canvas');
+        var w = 512, h = 180;
+        c.width = w; c.height = h;
+        var ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+        var pad = 12, r = (h - pad * 2) / 2;
+        ctx.beginPath();
+        ctx.moveTo(pad + r, pad);
+        ctx.lineTo(w - pad - r, pad);
+        ctx.arcTo(w - pad, pad, w - pad, pad + r, r);
+        ctx.arcTo(w - pad, h - pad, w - pad - r, h - pad, r);
+        ctx.lineTo(pad + r, h - pad);
+        ctx.arcTo(pad, h - pad, pad, h - pad - r, r);
+        ctx.arcTo(pad, pad, pad + r, pad, r);
+        ctx.closePath();
+        ctx.fillStyle = isActive ? '#10b981' : '#f59e0b';
+        ctx.fill();
+        ctx.lineWidth = 10;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+        ctx.fillStyle = isActive ? '#062b1f' : '#0f172a';
+        ctx.font = '800 58px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        var raw = String(text || 'Dish');
+        var maxW = w - 96;
+        while (raw.length > 1 && ctx.measureText(raw).width > maxW) {
+          raw = raw.slice(0, -1);
+        }
+        if (raw !== String(text || 'Dish')) raw += '…';
+        ctx.fillText(raw, w / 2, h / 2 + 2);
+        return c.toDataURL('image/png');
+      }
 
       document.title = 'Foodiar – AR (' + (isMobile ? 'Mobile Screen Buttons' : 'Virtual Buttons') + ')';
 
@@ -128,6 +165,8 @@
 
         var vbtnsXml = '';
         var modelsXml = '';
+        var vbtnIdleUrls = [];
+        var vbtnActiveUrls = [];
         var arUi = null;
         var arUiList = null;
         var arToggle = null;
@@ -173,15 +212,18 @@
             var vax = ((bx - 0.5) * 1.0).toFixed(3);
             var vay = ((0.5 - by) * targetH).toFixed(3);
             var bwNum = Math.min(0.24, Math.max(0.14, 0.08 + lbl.length * 0.013));
+            var bhNum = bwNum * (180 / 512);
             var bw = bwNum.toFixed(3);
-            var bh = '0.054';
+            var bh = bhNum.toFixed(3);
             var hw = (bwNum + 0.04).toFixed(3);
-            var hh = '0.080';
-            var tw = (bwNum * 3.6).toFixed(2);
+            var hh = (bhNum + 0.03).toFixed(3);
+            var idleUrl = makePillDataUrl(lbl, false);
+            var activeUrl = makePillDataUrl(lbl, true);
+            vbtnIdleUrls[i] = idleUrl;
+            vbtnActiveUrls[i] = activeUrl;
             vbtnsXml += '<a-entity id="vbtn-' + i + '" position="' + vax + ' ' + vay + ' 0" rotation="0 0 0" visible="false">' +
-              '<a-plane id="vbtn-bg-' + i + '" width="' + bw + '" height="' + bh + '" color="#f59e0b" material="shader: flat; side: front; opacity: 0.96; transparent: true; polygonOffset: true; polygonOffsetFactor: -2;"></a-plane>' +
+              '<a-plane id="vbtn-bg-' + i + '" width="' + bw + '" height="' + bh + '" src="' + idleUrl + '" material="shader: flat; side: front; transparent: true; alphaTest: 0.05; polygonOffset: true; polygonOffsetFactor: -2;"></a-plane>' +
               '<a-plane id="vbtn-hit-' + i + '" data-index="' + i + '" width="' + hw + '" height="' + hh + '" position="0 0 0.001" material="shader: flat; side: front; opacity: 0; transparent: true; depthWrite: false;"></a-plane>' +
-              '<a-text value="' + escAttr(lbl) + '" align="center" color="#0f172a" width="' + tw + '" position="0 0 0.001" side="front"></a-text>' +
               '</a-entity>';
           } else {
             var btn = document.createElement('button');
@@ -195,8 +237,8 @@
 
           var max = ((mx - 0.5) * 1.0).toFixed(3);
           var may = ((0.5 - my) * targetH).toFixed(3);
-          var maz = (0.006 + mh * 0.45).toFixed(3);
-          var ms = (sc * 0.25).toFixed(3);
+          var maz = (0.003 + mh / studioWorldW).toFixed(3);
+          var ms = (sc / studioWorldW).toFixed(3);
           modelsXml += '<a-entity id="model-' + i + '" data-base-scale="' + ms + '" position="' + max + ' ' + may + ' ' + maz + '" rotation="0 0 0" visible="false" scale="' + ms + ' ' + ms + ' ' + ms + '">' +
             foodXml(b.m) + '</a-entity>';
         }
@@ -263,7 +305,7 @@
                 var d = document.getElementById('dock-btn-' + j);
                 var isSel = j === nextIdx;
                 if (m) m.setAttribute('visible', isSel);
-                if (bg) bg.setAttribute('color', isSel ? '#10b981' : '#f59e0b');
+                if (bg && vbtnIdleUrls[j]) bg.setAttribute('src', isSel ? vbtnActiveUrls[j] : vbtnIdleUrls[j]);
                 if (d) d.classList.toggle('active', isSel);
               }
               if (nextIdx >= 0) applyModelTransform();
@@ -3761,23 +3803,25 @@
         const proceed = confirm(`You have not placed any ${isMobile ? 'Mobile Screen Buttons' : 'Virtual Buttons'} yet. Export an empty AR viewer anyway?`);
         if (!proceed) return;
       }
-      const targetH = 1.0 / (catalogueAspect || 1.42);
+      const targetAspect = catalogueAspect || 1.42;
+      const studioWorldW = 3.0 * targetAspect;
+      const targetH = 1.0 / targetAspect;
       const buttonLabels = buttons.map(b => b.label);
 
       const vbtnsXml = isMobile ? '' : buttons.map((b, i) => {
         const ax = ((b.x - 0.5) * 1.0).toFixed(3);
         const ay = ((0.5 - b.y) * targetH).toFixed(3);
         const lbl = String(b.label || 'Dish');
-        const safeLabel = escapeXmlAttr(lbl);
         const bwNum = Math.min(0.24, Math.max(0.14, 0.08 + lbl.length * 0.013));
+        const bhNum = bwNum * (180 / 512);
         const bw = bwNum.toFixed(3);
+        const bh = bhNum.toFixed(3);
         const hw = (bwNum + 0.04).toFixed(3);
-        const tw = (bwNum * 3.6).toFixed(2);
+        const hh = (bhNum + 0.03).toFixed(3);
         return `
       <a-entity id="vbtn-${i}" position="${ax} ${ay} 0" rotation="0 0 0" visible="false">
-        <a-plane id="vbtn-bg-${i}" width="${bw}" height="0.054" color="#f59e0b" material="shader: flat; side: front; opacity: 0.96; transparent: true; polygonOffset: true; polygonOffsetFactor: -2;"></a-plane>
-        <a-plane id="vbtn-hit-${i}" data-index="${i}" width="${hw}" height="0.080" position="0 0 0.001" material="shader: flat; side: front; opacity: 0; transparent: true; depthWrite: false;"></a-plane>
-        <a-text value="${safeLabel}" align="center" color="#0f172a" width="${tw}" position="0 0 0.001" side="front"></a-text>
+        <a-plane id="vbtn-bg-${i}" width="${bw}" height="${bh}" material="shader: flat; side: front; transparent: true; alphaTest: 0.05; polygonOffset: true; polygonOffsetFactor: -2;"></a-plane>
+        <a-plane id="vbtn-hit-${i}" data-index="${i}" width="${hw}" height="${hh}" position="0 0 0.001" material="shader: flat; side: front; opacity: 0; transparent: true; depthWrite: false;"></a-plane>
       </a-entity>`;
       }).join('');
 
@@ -3785,8 +3829,8 @@
         const mp = getModelPos(b);
         const ax = ((mp.x - 0.5) * 1.0).toFixed(3);
         const ay = ((0.5 - mp.y) * targetH).toFixed(3);
-        const az = (0.006 + Math.max(0, mp.h) * 0.45).toFixed(3);
-        const s = (b.scale * 0.25).toFixed(3);
+        const az = (0.003 + Math.max(0, mp.h) / studioWorldW).toFixed(3);
+        const s = (b.scale / studioWorldW).toFixed(3);
         return `
       <a-entity id="model-${i}" data-base-scale="${s}" position="${ax} ${ay} ${az}" rotation="0 0 0" visible="false" scale="${s} ${s} ${s}">
         ${buildAframeFoodMarkup(b.model)}
@@ -3947,6 +3991,48 @@
       }
     }
 
+    function makePillDataUrl(text, isActive) {
+      const c = document.createElement('canvas');
+      const w = 512, h = 180;
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+      const pad = 12, r = (h - pad * 2) / 2;
+      ctx.beginPath();
+      ctx.moveTo(pad + r, pad);
+      ctx.lineTo(w - pad - r, pad);
+      ctx.arcTo(w - pad, pad, w - pad, pad + r, r);
+      ctx.arcTo(w - pad, h - pad, w - pad - r, h - pad, r);
+      ctx.lineTo(pad + r, h - pad);
+      ctx.arcTo(pad, h - pad, pad, h - pad - r, r);
+      ctx.arcTo(pad, pad, pad + r, pad, r);
+      ctx.closePath();
+      ctx.fillStyle = isActive ? '#10b981' : '#f59e0b';
+      ctx.fill();
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+      ctx.fillStyle = isActive ? '#062b1f' : '#0f172a';
+      ctx.font = '800 58px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      let raw = String(text || 'Dish');
+      const maxW = w - 96;
+      while (raw.length > 1 && ctx.measureText(raw).width > maxW) raw = raw.slice(0, -1);
+      if (raw !== String(text || 'Dish')) raw += '…';
+      ctx.fillText(raw, w / 2, h / 2 + 2);
+      return c.toDataURL('image/png');
+    }
+
+    const vbtnIdleUrls = isMobileHud ? [] : labels.map(l => makePillDataUrl(l, false));
+    const vbtnActiveUrls = isMobileHud ? [] : labels.map(l => makePillDataUrl(l, true));
+    if (!isMobileHud) {
+      for (let j = 0; j < count; j++) {
+        const bg = document.getElementById('vbtn-bg-' + j);
+        if (bg) bg.setAttribute('src', vbtnIdleUrls[j]);
+      }
+    }
+
     function applySelection(nextIdx) {
       activeIdx = nextIdx;
       rotDeg = 0;
@@ -3957,7 +4043,7 @@
         const dock = document.getElementById('dock-btn-' + j);
         const isSelected = j === nextIdx;
         if (model) model.setAttribute('visible', isSelected);
-        if (bg) bg.setAttribute('color', isSelected ? '#10b981' : '#f59e0b');
+        if (bg && vbtnIdleUrls[j]) bg.setAttribute('src', isSelected ? vbtnActiveUrls[j] : vbtnIdleUrls[j]);
         if (dock) dock.classList.toggle('active', isSelected);
       }
       if (nextIdx >= 0) applyModelTransform();
