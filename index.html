@@ -76,9 +76,25 @@
         'html.ar-only-mode .a-enter-vr,html.ar-only-mode .a-enter-vr-button,html.ar-only-mode .a-enter-ar,html.ar-only-mode .a-enter-ar-button' +
         '{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;width:0!important;height:0!important;overflow:hidden!important;}' +
         '#ar-pill{position:fixed;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:999999;background:rgba(15,23,42,0.88);color:#fff;padding:9px 16px;border-radius:999px;font:700 13px/1.2 system-ui,-apple-system,sans-serif;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;box-shadow:0 8px 24px rgba(0,0,0,0.35);}' +
-        '#ar-ui{position:fixed;bottom:max(28px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:999999;display:none;gap:8px;align-items:center;flex-wrap:nowrap;background:rgba(15,23,42,0.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:10px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);width:max-content;max-width:94vw;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;box-shadow:0 12px 30px rgba(0,0,0,0.45);}' +
-        '#ar-ui::-webkit-scrollbar{display:none;}' +
-        '.ar-dock-btn{flex:0 0 auto;background:#334155;color:#f8fafc;border:1px solid rgba(255,255,255,0.16);padding:10px 16px;border-radius:999px;font:700 13px/1 system-ui,-apple-system,sans-serif;cursor:pointer;white-space:nowrap;transition:0.15s;}' +
+        '#ar-pill.bottom{top:auto;bottom:max(24px,env(safe-area-inset-bottom));}' +
+        '#ar-ui{position:fixed;z-index:999999;display:none;gap:8px;align-items:center;background:rgba(15,23,42,0.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.2);box-shadow:0 12px 30px rgba(0,0,0,0.45);scrollbar-width:none;}' +
+        '#ar-ui::-webkit-scrollbar,#ar-ui-list::-webkit-scrollbar{display:none;}' +
+        '#ar-ui-list{display:flex;gap:8px;align-items:center;scrollbar-width:none;}' +
+        '#ar-ui.nav-bottom{bottom:max(28px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:10px 14px;border-radius:999px;width:max-content;max-width:94vw;overflow-x:auto;-webkit-overflow-scrolling:touch;}' +
+        '#ar-ui.nav-bottom #ar-ui-list{flex-direction:row;flex-wrap:nowrap;}' +
+        '#ar-ui.nav-top{top:max(18px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:10px 14px;border-radius:999px;width:max-content;max-width:94vw;overflow-x:auto;-webkit-overflow-scrolling:touch;}' +
+        '#ar-ui.nav-top #ar-ui-list{flex-direction:row;flex-wrap:nowrap;}' +
+        '#ar-ui.nav-side{right:12px;top:50%;transform:translateY(-50%);flex-direction:column;align-items:stretch;padding:10px;border-radius:18px;max-height:70vh;overflow-y:auto;-webkit-overflow-scrolling:touch;max-width:44vw;}' +
+        '#ar-ui.nav-side #ar-ui-list{flex-direction:column;align-items:stretch;}' +
+        '#ar-ui.nav-drawer{right:0;top:50%;transform:translateY(-50%);flex-direction:row;align-items:center;background:transparent;border:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;gap:0;padding:0;}' +
+        '#ar-ui.nav-drawer #ar-ui-list{flex-direction:column;align-items:stretch;background:rgba(15,23,42,0.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.2);border-right:none;padding:12px;border-radius:16px 0 0 16px;max-height:68vh;overflow-y:auto;max-width:52vw;transition:transform 0.25s ease,opacity 0.2s ease;}' +
+        '#ar-ui.nav-drawer.collapsed #ar-ui-list{display:none;}' +
+        '#ar-ui.nav-drawer #ar-ui-toggle{background:#f59e0b;color:#0f172a;border:none;border-radius:12px 0 0 12px;padding:12px 10px;font:800 12px/1 system-ui,-apple-system,sans-serif;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,0.4);writing-mode:vertical-rl;text-orientation:mixed;letter-spacing:0.06em;}' +
+        '#ar-ui.nav-grid{bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);flex-direction:column;align-items:center;background:transparent;border:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;width:min(92vw,380px);padding:0;gap:8px;}' +
+        '#ar-ui.nav-grid #ar-ui-toggle{background:rgba(15,23,42,0.94);color:#f59e0b;border:1px solid rgba(245,158,11,0.5);border-radius:999px;padding:10px 18px;font:800 13px/1 system-ui,-apple-system,sans-serif;cursor:pointer;box-shadow:0 10px 26px rgba(0,0,0,0.45);}' +
+        '#ar-ui.nav-grid #ar-ui-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;background:rgba(15,23,42,0.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.2);padding:12px;border-radius:18px;max-height:42vh;overflow-y:auto;}' +
+        '#ar-ui.nav-grid.collapsed #ar-ui-list{display:none;}' +
+        '.ar-dock-btn{flex:0 0 auto;background:#334155;color:#f8fafc;border:1px solid rgba(255,255,255,0.16);padding:10px 16px;border-radius:999px;font:700 13px/1 system-ui,-apple-system,sans-serif;cursor:pointer;white-space:nowrap;transition:0.15s;text-align:center;}' +
         '.ar-dock-btn.active{background:#10b981;color:#062b1f;border-color:#10b981;}';
       document.head.appendChild(style);
 
@@ -92,6 +108,7 @@
       }
 
       var isMobile = cfg.c === 'm';
+      var navStyle = (cfg.n === 'top' || cfg.n === 'side' || cfg.n === 'drawer' || cfg.n === 'grid') ? cfg.n : 'bottom';
       var aspect = (typeof cfg.a === 'number' && cfg.a > 0.1) ? cfg.a : 1.42;
       var targetH = 1.0 / aspect;
       var items = Array.isArray(cfg.b) ? cfg.b : [];
@@ -105,16 +122,40 @@
 
         var pill = document.createElement('div');
         pill.id = 'ar-pill';
+        if (isMobile && navStyle === 'top') pill.className = 'bottom';
         pill.textContent = 'Starting camera…';
         document.body.appendChild(pill);
 
         var vbtnsXml = '';
         var modelsXml = '';
         var arUi = null;
+        var arUiList = null;
+        var arToggle = null;
+        var isDockOpen = navStyle !== 'drawer';
 
         if (isMobile) {
           arUi = document.createElement('div');
           arUi.id = 'ar-ui';
+          arUi.className = 'nav-' + navStyle + (isDockOpen ? '' : ' collapsed');
+          if (navStyle === 'drawer' || navStyle === 'grid') {
+            arToggle = document.createElement('button');
+            arToggle.type = 'button';
+            arToggle.id = 'ar-ui-toggle';
+            arToggle.textContent = navStyle === 'drawer'
+              ? (isDockOpen ? '✕ Close' : '☰ Menu')
+              : (isDockOpen ? '▼ Hide Menu' : '▲ Menu (' + items.length + ')');
+            arToggle.addEventListener('click', function () {
+              isDockOpen = !isDockOpen;
+              arUi.classList.toggle('collapsed', !isDockOpen);
+              arToggle.textContent = navStyle === 'drawer'
+                ? (isDockOpen ? '✕ Close' : '☰ Menu')
+                : (isDockOpen ? '▼ Hide Menu' : '▲ Menu (' + items.length + ')');
+            });
+            arUi.appendChild(arToggle);
+          }
+          arUiList = document.createElement('div');
+          arUiList.id = 'ar-ui-list';
+          arUi.appendChild(arUiList);
           document.body.appendChild(arUi);
         }
 
@@ -137,10 +178,10 @@
             var hw = (bwNum + 0.04).toFixed(3);
             var hh = '0.080';
             var tw = (bwNum * 3.6).toFixed(2);
-            vbtnsXml += '<a-entity id="vbtn-' + i + '" position="' + vax + ' ' + vay + ' 0" visible="false">' +
-              '<a-plane id="vbtn-bg-' + i + '" width="' + bw + '" height="' + bh + '" color="#f59e0b" material="shader: flat; side: double; opacity: 0.96; transparent: true; polygonOffset: true; polygonOffsetFactor: -2;"></a-plane>' +
-              '<a-plane id="vbtn-hit-' + i + '" data-index="' + i + '" width="' + hw + '" height="' + hh + '" position="0 0 0.001" material="shader: flat; side: double; opacity: 0; transparent: true; depthWrite: false;"></a-plane>' +
-              '<a-text value="' + escAttr(lbl) + '" align="center" color="#0f172a" width="' + tw + '" position="0 0 0.001"></a-text>' +
+            vbtnsXml += '<a-entity id="vbtn-' + i + '" position="' + vax + ' ' + vay + ' 0" rotation="0 0 0" visible="false">' +
+              '<a-plane id="vbtn-bg-' + i + '" width="' + bw + '" height="' + bh + '" color="#f59e0b" material="shader: flat; side: front; opacity: 0.96; transparent: true; polygonOffset: true; polygonOffsetFactor: -2;"></a-plane>' +
+              '<a-plane id="vbtn-hit-' + i + '" data-index="' + i + '" width="' + hw + '" height="' + hh + '" position="0 0 0.001" material="shader: flat; side: front; opacity: 0; transparent: true; depthWrite: false;"></a-plane>' +
+              '<a-text value="' + escAttr(lbl) + '" align="center" color="#0f172a" width="' + tw + '" position="0 0 0.001" side="front"></a-text>' +
               '</a-entity>';
           } else {
             var btn = document.createElement('button');
@@ -149,7 +190,7 @@
             btn.id = 'dock-btn-' + i;
             btn.setAttribute('data-index', String(i));
             btn.textContent = lbl;
-            arUi.appendChild(btn);
+            arUiList.appendChild(btn);
           }
 
           var max = ((mx - 0.5) * 1.0).toFixed(3);
@@ -641,20 +682,89 @@
     .concept-card.active .concept-title { color: var(--accent); }
     .concept-sub { font-size: 10px; color: var(--muted); line-height: 1.25; }
 
-    /* Mobile Screen Button Bar Preview (Editor + 3D Studio) */
+    /* Mobile Nav Style Picker */
+    .nav-style-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .nav-style-btn {
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+      padding: 7px 8px; border-radius: 8px; font-size: 10px; font-weight: 700;
+      cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 2px; transition: 0.15s;
+    }
+    .nav-style-btn:hover { border-color: rgba(245,158,11,0.55); }
+    .nav-style-btn.active { border-color: var(--accent); background: rgba(245,158,11,0.14); color: var(--accent); }
+    .nav-style-btn span.sub { font-size: 9px; font-weight: 500; color: var(--muted); }
+    .nav-style-btn.full { grid-column: 1 / -1; }
+
+    /* Mobile Screen Button Bar Preview (Editor + 3D Studio) — 5 templates */
     #editor-view { position: relative; }
     .mobile-dock-preview {
-      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
-      display: none; gap: 8px; align-items: center; flex-wrap: nowrap; z-index: 15;
+      position: absolute; z-index: 15; display: none; gap: 8px; align-items: center;
       background: rgba(15,23,42,0.92); backdrop-filter: blur(10px);
-      padding: 9px 13px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18);
-      width: max-content; max-width: calc(100% - 32px); overflow-x: auto;
-      -webkit-overflow-scrolling: touch; scrollbar-width: none;
-      box-shadow: 0 12px 28px rgba(0,0,0,0.45);
+      border: 1px solid rgba(255,255,255,0.18); box-shadow: 0 12px 28px rgba(0,0,0,0.45);
+      scrollbar-width: none;
     }
-    .mobile-dock-preview::-webkit-scrollbar { display: none; }
+    .mobile-dock-preview::-webkit-scrollbar,
+    .mobile-dock-list::-webkit-scrollbar { display: none; }
+    .mobile-dock-list { display: flex; gap: 8px; align-items: center; scrollbar-width: none; }
+
+    .mobile-dock-preview.style-bottom {
+      bottom: 16px; left: 50%; transform: translateX(-50%);
+      padding: 9px 13px; border-radius: 999px; width: max-content; max-width: calc(100% - 32px);
+      overflow-x: auto; -webkit-overflow-scrolling: touch;
+    }
+    .mobile-dock-preview.style-bottom .mobile-dock-list { flex-direction: row; flex-wrap: nowrap; }
+
+    .mobile-dock-preview.style-top {
+      top: 16px; left: 50%; transform: translateX(-50%);
+      padding: 9px 13px; border-radius: 999px; width: max-content; max-width: calc(100% - 32px);
+      overflow-x: auto; -webkit-overflow-scrolling: touch;
+    }
+    .mobile-dock-preview.style-top .mobile-dock-list { flex-direction: row; flex-wrap: nowrap; }
+
+    .mobile-dock-preview.style-side {
+      right: 14px; top: 50%; transform: translateY(-50%);
+      flex-direction: column; align-items: stretch; padding: 10px; border-radius: 16px;
+      max-height: 74%; overflow-y: auto;
+    }
+    .mobile-dock-preview.style-side .mobile-dock-list { flex-direction: column; align-items: stretch; }
+
+    .mobile-dock-preview.style-drawer {
+      right: 0; top: 50%; transform: translateY(-50%);
+      flex-direction: row; align-items: center; gap: 0; padding: 0;
+      background: transparent; border: none; box-shadow: none; backdrop-filter: none;
+    }
+    .mobile-dock-preview.style-drawer .mobile-dock-list {
+      flex-direction: column; align-items: stretch;
+      background: rgba(15,23,42,0.94); border: 1px solid rgba(255,255,255,0.2); border-right: none;
+      padding: 10px; border-radius: 16px 0 0 16px; max-height: 68vh; overflow-y: auto;
+    }
+    .mobile-dock-preview.style-drawer.collapsed .mobile-dock-list { display: none; }
+    .mobile-dock-preview.style-drawer .mobile-dock-toggle {
+      background: var(--accent); color: #0f172a; border: none; border-radius: 12px 0 0 12px;
+      padding: 12px 9px; font-size: 11px; font-weight: 800; cursor: pointer;
+      writing-mode: vertical-rl; text-orientation: mixed; letter-spacing: 0.06em;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    }
+
+    .mobile-dock-preview.style-grid {
+      bottom: 16px; left: 50%; transform: translateX(-50%);
+      flex-direction: column; align-items: center; gap: 8px; padding: 0;
+      width: min(calc(100% - 32px), 340px);
+      background: transparent; border: none; box-shadow: none; backdrop-filter: none;
+    }
+    .mobile-dock-preview.style-grid .mobile-dock-toggle {
+      background: rgba(15,23,42,0.94); color: var(--accent); border: 1px solid rgba(245,158,11,0.5);
+      border-radius: 999px; padding: 8px 16px; font-size: 12px; font-weight: 800; cursor: pointer;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.4);
+    }
+    .mobile-dock-preview.style-grid .mobile-dock-list {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%;
+      background: rgba(15,23,42,0.94); border: 1px solid rgba(255,255,255,0.2);
+      padding: 10px; border-radius: 16px; max-height: 36vh; overflow-y: auto;
+    }
+    .mobile-dock-preview.style-grid.collapsed .mobile-dock-list { display: none; }
+
     .mobile-dock-btn {
-      flex: 0 0 auto;
+      flex: 0 0 auto; text-align: center;
       background: #334155; color: #f8fafc; border: 1px solid rgba(255,255,255,0.15);
       padding: 7px 13px; border-radius: 999px; font-size: 12px; font-weight: 700;
       cursor: pointer; white-space: nowrap; transition: 0.15s;
@@ -663,6 +773,7 @@
     .mobile-dock-btn.active { background: var(--success); color: #062b1f; border-color: var(--success); }
 
     .preview-pill.top { bottom: auto; top: 16px; }
+    .preview-pill.bottom { top: auto; bottom: 16px; }
     .export-concept-note {
       font-size: 11px; color: #cbd5e1; background: rgba(245,158,11,0.1);
       border: 1px solid rgba(245,158,11,0.3); padding: 7px 10px; border-radius: 8px;
@@ -950,6 +1061,17 @@
         </div>
       </div>
 
+      <div id="sidebar-nav-style-wrap" style="display:none;">
+        <div class="section-title">Mobile Nav Bar Design</div>
+        <div class="nav-style-grid">
+          <button type="button" class="nav-style-btn active" data-style="bottom" onclick="setMobileNavStyle('bottom')">Bottom Nav Bar<span class="sub">Classic pill dock</span></button>
+          <button type="button" class="nav-style-btn" data-style="top" onclick="setMobileNavStyle('top')">Top Nav Bar<span class="sub">Top scroll strip</span></button>
+          <button type="button" class="nav-style-btn" data-style="side" onclick="setMobileNavStyle('side')">Side Nav Bar<span class="sub">Right vertical rail</span></button>
+          <button type="button" class="nav-style-btn" data-style="drawer" onclick="setMobileNavStyle('drawer')">Slider Reveal<span class="sub">Slide-out drawer</span></button>
+          <button type="button" class="nav-style-btn full" data-style="grid" onclick="setMobileNavStyle('grid')">Bottom Sheet Grid<span class="sub">Expandable 2-column popup menu</span></button>
+        </div>
+      </div>
+
       <div>
         <div class="section-title"><span id="btn-list-title">Virtual Buttons</span> (<span id="btn-count">0</span>)</div>
         <button class="btn btn-primary" id="btn-add-dish" style="width:100%; justify-content:center; margin-bottom:10px;" onclick="addButtonAtCenter()">+ Add Virtual Button</button>
@@ -1201,6 +1323,16 @@
         <div class="export-concept-note" id="export-concept-note">
           Exporting: <strong>Virtual Button (On Catalogue)</strong> — tap buttons directly on the printed menu.
         </div>
+        <div id="export-nav-style-wrap" style="display:none; flex-direction:column; gap:5px; margin-top:4px;">
+          <label class="ctrl-label" style="margin:0;">Mobile Nav Bar Template</label>
+          <div class="nav-style-grid" style="grid-template-columns: repeat(3, 1fr);">
+            <button type="button" class="nav-style-btn active" data-style="bottom" onclick="setMobileNavStyle('bottom')">Bottom Bar</button>
+            <button type="button" class="nav-style-btn" data-style="top" onclick="setMobileNavStyle('top')">Top Bar</button>
+            <button type="button" class="nav-style-btn" data-style="side" onclick="setMobileNavStyle('side')">Side Rail</button>
+            <button type="button" class="nav-style-btn" data-style="drawer" onclick="setMobileNavStyle('drawer')">Slider Reveal</button>
+            <button type="button" class="nav-style-btn" style="grid-column: span 2;" data-style="grid" onclick="setMobileNavStyle('grid')">Bottom Sheet Grid (Popup)</button>
+          </div>
+        </div>
       </div>
 
       <div style="display:flex; flex-direction:column; gap:6px;">
@@ -1239,7 +1371,9 @@
     let nextId = 1;
     let currentMode = 'edit';
     let activePreviewBtnId = null;
-    let buttonConcept = 'virtual'; // 'virtual' (on catalogue) | 'mobile' (bottom phone bar)
+    let buttonConcept = 'virtual'; // 'virtual' (on catalogue) | 'mobile' (phone nav bar)
+    let mobileNavStyle = 'bottom'; // 'bottom' | 'top' | 'side' | 'drawer' | 'grid'
+    let mobileDockOpen = true;
 
     const catalogueImg = document.getElementById('catalogue-img');
     const pinsLayer = document.getElementById('pins-layer');
@@ -2263,10 +2397,16 @@
       if (posWrap) posWrap.style.display = isMobile ? 'none' : 'block';
       if (mobileHint) mobileHint.style.display = isMobile ? 'block' : 'none';
 
+      const sideNavWrap = document.getElementById('sidebar-nav-style-wrap');
+      const expNavWrap = document.getElementById('export-nav-style-wrap');
+      if (sideNavWrap) sideNavWrap.style.display = isMobile ? 'block' : 'none';
+      if (expNavWrap) expNavWrap.style.display = isMobile ? 'flex' : 'none';
+
       const exportNote = document.getElementById('export-concept-note');
       if (exportNote) {
+        const navNames = { bottom: 'Bottom Nav Bar', top: 'Top Nav Bar', side: 'Side Nav Bar', drawer: 'Slider Reveal Drawer', grid: 'Bottom Sheet Grid' };
         exportNote.innerHTML = isMobile
-          ? 'Exporting: <strong>Mobile Screen Buttons</strong> — clean fixed bottom bar on phone screen.'
+          ? `Exporting: <strong>Mobile Screen (${navNames[mobileNavStyle] || 'Bottom Nav Bar'})</strong>.`
           : 'Exporting: <strong>Virtual Button (On Catalogue)</strong> — tap buttons directly on the printed menu.';
       }
 
@@ -2280,22 +2420,66 @@
         }
       }
       showToast(isMobile
-        ? 'Switched to Mobile Screen Buttons (fixed phone bar)'
+        ? 'Switched to Mobile Screen Buttons — pick any nav bar design!'
         : 'Switched to Virtual Button (on catalogue)');
+    }
+
+    function setMobileNavStyle(style) {
+      mobileNavStyle = ['bottom', 'top', 'side', 'drawer', 'grid'].includes(style) ? style : 'bottom';
+      mobileDockOpen = mobileNavStyle !== 'drawer';
+      document.querySelectorAll('.nav-style-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.style === mobileNavStyle);
+      });
+      const navNames = { bottom: 'Bottom Nav Bar', top: 'Top Nav Bar', side: 'Side Nav Bar', drawer: 'Slider Reveal Drawer', grid: 'Bottom Sheet Grid' };
+      const exportNote = document.getElementById('export-concept-note');
+      if (exportNote && buttonConcept === 'mobile') {
+        exportNote.innerHTML = `Exporting: <strong>Mobile Screen (${navNames[mobileNavStyle]})</strong>.`;
+      }
+      renderMobileDockPreview(document.getElementById('editor-mobile-dock'), false);
+      renderMobileDockPreview(document.getElementById('studio-mobile-dock'), true);
+      const statusEl = document.getElementById('preview-status');
+      if (statusEl && buttonConcept === 'mobile') {
+        statusEl.classList.toggle('top', mobileNavStyle !== 'top');
+        statusEl.classList.toggle('bottom', mobileNavStyle === 'top');
+      }
+      const exportModal = document.getElementById('export-modal');
+      if (exportModal && exportModal.classList.contains('open')) {
+        const inp = document.getElementById('qr-url-input');
+        if (inp && (!inp.value || inp.value.indexOf('#ar=') !== -1)) {
+          resetToLiveArUrl();
+        }
+      }
+      showToast(`Nav bar style: ${navNames[mobileNavStyle]}`);
     }
 
     function renderMobileDockPreview(dockEl, isStudio) {
       if (!dockEl) return;
       if (buttonConcept !== 'mobile' || !buttons.length) {
         dockEl.style.display = 'none';
+        dockEl.className = 'mobile-dock-preview';
         dockEl.innerHTML = '';
         return;
       }
       dockEl.style.display = 'flex';
+      const isCollapsible = mobileNavStyle === 'drawer' || mobileNavStyle === 'grid';
+      dockEl.className = `mobile-dock-preview style-${mobileNavStyle}` + (isCollapsible && !mobileDockOpen ? ' collapsed' : '');
       const activeId = isStudio ? activePreviewBtnId : selectedId;
-      dockEl.innerHTML = buttons.map(b =>
+      const toggleHtml = isCollapsible
+        ? `<button type="button" class="mobile-dock-toggle">${mobileNavStyle === 'drawer' ? (mobileDockOpen ? '✕ Close' : '☰ Menu') : (mobileDockOpen ? '▼ Hide Menu' : `▲ Menu (${buttons.length})`)}</button>`
+        : '';
+      const listHtml = `<div class="mobile-dock-list">${buttons.map(b =>
         `<button type="button" class="mobile-dock-btn${b.id === activeId ? ' active' : ''}" data-id="${b.id}">${escapeHtml(b.label)}</button>`
-      ).join('');
+      ).join('')}</div>`;
+      dockEl.innerHTML = toggleHtml + listHtml;
+
+      const toggleBtn = dockEl.querySelector('.mobile-dock-toggle');
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', () => {
+          mobileDockOpen = !mobileDockOpen;
+          renderMobileDockPreview(document.getElementById('editor-mobile-dock'), false);
+          renderMobileDockPreview(document.getElementById('studio-mobile-dock'), true);
+        });
+      }
       dockEl.querySelectorAll('.mobile-dock-btn').forEach(btnEl => {
         btnEl.addEventListener('click', () => {
           const id = Number(btnEl.dataset.id);
@@ -2692,7 +2876,10 @@
 
       // Never render upright floating HTML billboards — buttons lie flat ON the menu card plane!
       labelsEl.innerHTML = '';
-      if (statusEl) statusEl.classList.toggle('top', isMobile);
+      if (statusEl) {
+        statusEl.classList.toggle('top', isMobile && mobileNavStyle !== 'top');
+        statusEl.classList.toggle('bottom', isMobile && mobileNavStyle === 'top');
+      }
 
       if (vbtn3dGroup) {
         while (vbtn3dGroup.children.length) {
@@ -2713,14 +2900,14 @@
             const mat = new THREE.MeshBasicMaterial({
               map: tex,
               transparent: true,
-              side: THREE.DoubleSide,
+              side: THREE.FrontSide,
               depthWrite: false,
               polygonOffset: true,
               polygonOffsetFactor: -2,
               polygonOffsetUnits: -2
             });
             const mesh = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), mat);
-            mesh.rotation.x = -Math.PI / 2;
+            mesh.rotation.set(-Math.PI / 2, 0, 0);
             mesh.position.set(
               (b.x - 0.5) * catalogueWorldW,
               CATALOGUE_VBTN_Y,
@@ -2788,6 +2975,7 @@
 
         controls = new THREE.OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
+        controls.maxPolarAngle = Math.PI / 2 - 0.04; // keep camera above menu card (top face only)
 
         scene.add(new THREE.GridHelper(12, 24, 0x334155, 0x1e293b));
         scene.add(new THREE.AmbientLight(0xffffff, 1.0));
@@ -3014,6 +3202,9 @@
           return item;
         })
       };
+      if (buttonConcept === 'mobile' && mobileNavStyle !== 'bottom') {
+        compact.n = mobileNavStyle;
+      }
       const json = JSON.stringify(compact);
       const b64 = btoa(unescape(encodeURIComponent(json)))
         .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -3320,10 +3511,10 @@
         const hw = (bwNum + 0.04).toFixed(3);
         const tw = (bwNum * 3.6).toFixed(2);
         return `
-      <a-entity id="vbtn-${i}" position="${ax} ${ay} 0" visible="false">
-        <a-plane id="vbtn-bg-${i}" width="${bw}" height="0.054" color="#f59e0b" material="shader: flat; side: double; opacity: 0.96; transparent: true; polygonOffset: true; polygonOffsetFactor: -2;"></a-plane>
-        <a-plane id="vbtn-hit-${i}" data-index="${i}" width="${hw}" height="0.080" position="0 0 0.001" material="shader: flat; side: double; opacity: 0; transparent: true; depthWrite: false;"></a-plane>
-        <a-text value="${safeLabel}" align="center" color="#0f172a" width="${tw}" position="0 0 0.001"></a-text>
+      <a-entity id="vbtn-${i}" position="${ax} ${ay} 0" rotation="0 0 0" visible="false">
+        <a-plane id="vbtn-bg-${i}" width="${bw}" height="0.054" color="#f59e0b" material="shader: flat; side: front; opacity: 0.96; transparent: true; polygonOffset: true; polygonOffsetFactor: -2;"></a-plane>
+        <a-plane id="vbtn-hit-${i}" data-index="${i}" width="${hw}" height="0.080" position="0 0 0.001" material="shader: flat; side: front; opacity: 0; transparent: true; depthWrite: false;"></a-plane>
+        <a-text value="${safeLabel}" align="center" color="#0f172a" width="${tw}" position="0 0 0.001" side="front"></a-text>
       </a-entity>`;
       }).join('');
 
@@ -3339,32 +3530,52 @@
       </a-entity>`;
       }).join('');
 
+      const navStyle = ['bottom', 'top', 'side', 'drawer', 'grid'].includes(mobileNavStyle) ? mobileNavStyle : 'bottom';
+      const isCollapsible = isMobile && (navStyle === 'drawer' || navStyle === 'grid');
+      const startOpen = navStyle !== 'drawer';
+      const dockToggleHtml = isCollapsible
+        ? '<button type="button" id="ar-ui-toggle">' + (navStyle === 'drawer' ? '☰ Menu' : '▲ Menu (' + buttons.length + ')') + '</button>'
+        : '';
       const dockBtnsHtml = isMobile ? buttons.map((b, i) =>
-        `<button type="button" class="ar-dock-btn" id="dock-btn-${i}" data-index="${i}">${escapeHtml(b.label)}</button>`
+        '<button type="button" class="ar-dock-btn" id="dock-btn-' + i + '" data-index="' + i + '">' + escapeHtml(b.label) + '</button>'
       ).join('') : '';
 
       const dockCss = isMobile ? `
+    #pill.bottom { top: auto; bottom: max(24px, env(safe-area-inset-bottom)); }
     #ar-ui {
-      position: fixed; bottom: max(28px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 999999;
-      display: none; gap: 8px; align-items: center; flex-wrap: nowrap;
-      background: rgba(15,23,42,0.92); backdrop-filter: blur(12px);
-      padding: 10px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2);
-      width: max-content; max-width: 94vw; overflow-x: auto; -webkit-overflow-scrolling: touch;
-      scrollbar-width: none; box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+      position: fixed; z-index: 999999; display: none; gap: 8px; align-items: center;
+      background: rgba(15,23,42,0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.2); box-shadow: 0 12px 30px rgba(0,0,0,0.45); scrollbar-width: none;
     }
-    #ar-ui::-webkit-scrollbar { display: none; }
+    #ar-ui::-webkit-scrollbar, #ar-ui-list::-webkit-scrollbar { display: none; }
+    #ar-ui-list { display: flex; gap: 8px; align-items: center; scrollbar-width: none; }
+    #ar-ui.nav-bottom { bottom: max(28px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); padding: 10px 14px; border-radius: 999px; width: max-content; max-width: 94vw; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    #ar-ui.nav-bottom #ar-ui-list { flex-direction: row; flex-wrap: nowrap; }
+    #ar-ui.nav-top { top: max(18px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: 10px 14px; border-radius: 999px; width: max-content; max-width: 94vw; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    #ar-ui.nav-top #ar-ui-list { flex-direction: row; flex-wrap: nowrap; }
+    #ar-ui.nav-side { right: 12px; top: 50%; transform: translateY(-50%); flex-direction: column; align-items: stretch; padding: 10px; border-radius: 18px; max-height: 70vh; overflow-y: auto; -webkit-overflow-scrolling: touch; max-width: 44vw; }
+    #ar-ui.nav-side #ar-ui-list { flex-direction: column; align-items: stretch; }
+    #ar-ui.nav-drawer { right: 0; top: 50%; transform: translateY(-50%); flex-direction: row; align-items: center; background: transparent; border: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; gap: 0; padding: 0; }
+    #ar-ui.nav-drawer #ar-ui-list { flex-direction: column; align-items: stretch; background: rgba(15,23,42,0.94); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.2); border-right: none; padding: 12px; border-radius: 16px 0 0 16px; max-height: 68vh; overflow-y: auto; max-width: 52vw; }
+    #ar-ui.nav-drawer.collapsed #ar-ui-list { display: none; }
+    #ar-ui.nav-drawer #ar-ui-toggle { background: #f59e0b; color: #0f172a; border: none; border-radius: 12px 0 0 12px; padding: 12px 10px; font: 800 12px/1 system-ui, -apple-system, sans-serif; cursor: pointer; box-shadow: 0 8px 20px rgba(0,0,0,0.4); writing-mode: vertical-rl; text-orientation: mixed; letter-spacing: 0.06em; }
+    #ar-ui.nav-grid { bottom: max(22px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); flex-direction: column; align-items: center; background: transparent; border: none; box-shadow: none; backdrop-filter: none; width: min(92vw, 380px); padding: 0; gap: 8px; }
+    #ar-ui.nav-grid #ar-ui-toggle { background: rgba(15,23,42,0.94); color: #f59e0b; border: 1px solid rgba(245,158,11,0.5); border-radius: 999px; padding: 10px 18px; font: 800 13px/1 system-ui, -apple-system, sans-serif; cursor: pointer; box-shadow: 0 10px 26px rgba(0,0,0,0.45); }
+    #ar-ui.nav-grid #ar-ui-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; background: rgba(15,23,42,0.94); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.2); padding: 12px; border-radius: 18px; max-height: 42vh; overflow-y: auto; }
+    #ar-ui.nav-grid.collapsed #ar-ui-list { display: none; }
     .ar-dock-btn {
       flex: 0 0 auto; background: #334155; color: #f8fafc; border: 1px solid rgba(255,255,255,0.16);
       padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 700;
-      cursor: pointer; white-space: nowrap; transition: 0.15s;
+      cursor: pointer; white-space: nowrap; transition: 0.15s; text-align: center;
     }
     .ar-dock-btn.active { background: #10b981; color: #062b1f; border-color: #10b981; }` : '';
 
-      const sceneInteractionAttrs = isMobile ? '' : `
-    cursor="rayOrigin: mouse; fuse: false"
-    raycaster="objects: .clickable; far: 100"`;
+      const sceneInteractionAttrs = '';
 
-      const dockDiv = isMobile ? `<div id="ar-ui">${dockBtnsHtml}</div>` : '';
+      const dockDiv = isMobile
+        ? '<div id="ar-ui" class="nav-' + navStyle + (startOpen ? '' : ' collapsed') + '">' + dockToggleHtml + '<div id="ar-ui-list">' + dockBtnsHtml + '</div></div>'
+        : '';
+      const pillClass = (isMobile && navStyle === 'top') ? ' class="bottom"' : '';
       const conceptLabel = isMobile ? 'Mobile Screen Buttons' : 'Virtual Buttons';
       const foundPrompt = isMobile
         ? 'Catalogue found! Tap a button below'
@@ -3396,7 +3607,7 @@
   </style>
 <\/head>
 <body>
-  <div id="pill">Starting camera…</div>
+  <div id="pill"${pillClass}>Starting camera…</div>
   ${dockDiv}
   <a-scene
     id="ar-scene"
@@ -3424,6 +3635,22 @@
     const labels = ${labelsJson};
     const count = ${count};
     const isMobileHud = ${isMobile ? 'true' : 'false'};
+    const arNavStyle = '${navStyle}';
+    const arUiToggle = document.getElementById('ar-ui-toggle');
+    let arDockOpen = ${startOpen ? 'true' : 'false'};
+    if (arUiToggle && arUi) {
+      const syncToggleLabel = () => {
+        arUiToggle.textContent = arNavStyle === 'drawer'
+          ? (arDockOpen ? '✕ Close' : '☰ Menu')
+          : (arDockOpen ? '▼ Hide Menu' : '▲ Menu (' + count + ')');
+      };
+      syncToggleLabel();
+      arUiToggle.addEventListener('click', () => {
+        arDockOpen = !arDockOpen;
+        arUi.classList.toggle('collapsed', !arDockOpen);
+        syncToggleLabel();
+      });
+    }
     let targetActive = false;
     let activeIdx = -1;
     let rotDeg = 0; // -90..+90 (180° range)
