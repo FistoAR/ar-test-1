@@ -137,10 +137,10 @@
             var hw = (bwNum + 0.04).toFixed(3);
             var hh = '0.080';
             var tw = (bwNum * 3.6).toFixed(2);
-            vbtnsXml += '<a-entity id="vbtn-' + i + '" position="' + vax + ' ' + vay + ' 0.004" visible="false">' +
-              '<a-plane id="vbtn-bg-' + i + '" width="' + bw + '" height="' + bh + '" color="#f59e0b" material="shader: flat; side: double; opacity: 0.94; transparent: true;"></a-plane>' +
+            vbtnsXml += '<a-entity id="vbtn-' + i + '" position="' + vax + ' ' + vay + ' 0" visible="false">' +
+              '<a-plane id="vbtn-bg-' + i + '" width="' + bw + '" height="' + bh + '" color="#f59e0b" material="shader: flat; side: double; opacity: 0.96; transparent: true; polygonOffset: true; polygonOffsetFactor: -2;"></a-plane>' +
               '<a-plane id="vbtn-hit-' + i + '" data-index="' + i + '" width="' + hw + '" height="' + hh + '" position="0 0 0.001" material="shader: flat; side: double; opacity: 0; transparent: true; depthWrite: false;"></a-plane>' +
-              '<a-text value="' + escAttr(lbl) + '" align="center" color="#0f172a" width="' + tw + '" position="0 0 0.003"></a-text>' +
+              '<a-text value="' + escAttr(lbl) + '" align="center" color="#0f172a" width="' + tw + '" position="0 0 0.001"></a-text>' +
               '</a-entity>';
           } else {
             var btn = document.createElement('button');
@@ -2487,8 +2487,9 @@
         pin.style.left = (sel.x * 100) + '%';
         pin.style.top = (sel.y * 100) + '%';
       }
-      if (currentMode === 'preview' && activePreviewBtnId === sel.id) {
-        applyActiveModelTransform(sel);
+      if (currentMode === 'preview') {
+        if (activePreviewBtnId === sel.id) applyActiveModelTransform(sel);
+        updateFlatVbtnPosition(sel);
       }
       syncInspector();
     }
@@ -2559,8 +2560,70 @@
     }
 
     // ---------- 3D STUDIO (THREE.JS) ----------
-    let scene, camera, renderer, controls, cardMesh, activeFoodGroup, animId;
+    let scene, camera, renderer, controls, cardMesh, activeFoodGroup, vbtn3dGroup, animId;
     let catalogueWorldW = 4.26, catalogueWorldH = 3.0;
+    const CATALOGUE_VBTN_Y = 0.017; // flush on top of cardMesh (y = 0.015)
+
+    function createFlatVbtnTexture(label, isActive) {
+      const c = document.createElement('canvas');
+      const w = 512, h = 180;
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+
+      // Rounded pill background flush with printed menu
+      const pad = 12, r = (h - pad * 2) / 2;
+      ctx.beginPath();
+      ctx.moveTo(pad + r, pad);
+      ctx.lineTo(w - pad - r, pad);
+      ctx.arcTo(w - pad, pad, w - pad, pad + r, r);
+      ctx.arcTo(w - pad, h - pad, w - pad - r, h - pad, r);
+      ctx.lineTo(pad + r, h - pad);
+      ctx.arcTo(pad, h - pad, pad, h - pad - r, r);
+      ctx.arcTo(pad, pad, pad + r, pad, r);
+      ctx.closePath();
+      ctx.fillStyle = isActive ? '#10b981' : '#f59e0b';
+      ctx.fill();
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      ctx.fillStyle = isActive ? '#062b1f' : '#0f172a';
+      ctx.font = '800 58px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(fitText(ctx, label || 'Dish', w - 96), w / 2, h / 2 + 2);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.minFilter = THREE.LinearFilter;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function updateFlatVbtnPosition(b) {
+      if (!vbtn3dGroup || !b) return;
+      const mesh = vbtn3dGroup.children.find(m => m.userData && m.userData.btnId === b.id);
+      if (!mesh) return;
+      mesh.position.set(
+        (b.x - 0.5) * catalogueWorldW,
+        CATALOGUE_VBTN_Y,
+        (b.y - 0.5) * catalogueWorldH
+      );
+    }
+
+    function refreshFlatVbtnMaterials() {
+      if (!vbtn3dGroup) return;
+      vbtn3dGroup.children.forEach(mesh => {
+        const b = buttons.find(x => x.id === (mesh.userData && mesh.userData.btnId));
+        if (!b) return;
+        const isActive = b.id === activePreviewBtnId;
+        if (mesh.userData.isActive === isActive) return;
+        if (mesh.material && mesh.material.map) mesh.material.map.dispose();
+        mesh.material.map = createFlatVbtnTexture(b.label, isActive);
+        mesh.material.needsUpdate = true;
+        mesh.userData.isActive = isActive;
+      });
+    }
 
     function buildFoodMesh(type) {
       const g = new THREE.Group();
@@ -2627,63 +2690,46 @@
       const isMobile = buttonConcept === 'mobile';
       if (!labelsEl || !activeFoodGroup) return;
 
+      // Never render upright floating HTML billboards — buttons lie flat ON the menu card plane!
       labelsEl.innerHTML = '';
       if (statusEl) statusEl.classList.toggle('top', isMobile);
 
-      if (!isMobile) {
-        buttons.forEach(b => {
-          const el = document.createElement('button');
-          el.type = 'button';
-          el.className = 'ar-vbtn-3d' + (b.id === activePreviewBtnId ? ' active' : '');
-          el.textContent = b.label;
-          el.dataset.id = b.id;
-          el.addEventListener('pointerdown', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            const startX = e.clientX;
-            const startY = e.clientY;
-            let moved = false;
-            el.classList.add('dragging');
-            if (controls) controls.enabled = false;
-            if (el.setPointerCapture) el.setPointerCapture(e.pointerId);
+      if (vbtn3dGroup) {
+        while (vbtn3dGroup.children.length) {
+          const old = vbtn3dGroup.children[0];
+          if (old.material && old.material.map) old.material.map.dispose();
+          if (old.material) old.material.dispose();
+          if (old.geometry) old.geometry.dispose();
+          vbtn3dGroup.remove(old);
+        }
 
-            show3DAboveButton(b, catalogueWorldW, catalogueWorldH);
-
-            const onMove = (ev) => {
-              if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 3) moved = true;
-              const pos = projectClientToCatalogue(ev.clientX, ev.clientY);
-              if (!pos) return;
-              b.x = pos.x;
-              b.y = pos.y;
-              if (activeFoodGroup && activeFoodGroup.children[0]) {
-                applyActiveModelTransform(b);
-              }
-              const pin = pinsLayer.querySelector(`.hotspot-pin[data-id="${b.id}"]`);
-              if (pin) {
-                pin.style.left = (b.x * 100) + '%';
-                pin.style.top = (b.y * 100) + '%';
-              }
-              syncInspector();
-            };
-            const onUp = (ev) => {
-              el.classList.remove('dragging');
-              if (controls) controls.enabled = true;
-              if (el.releasePointerCapture) {
-                try { el.releasePointerCapture(ev.pointerId); } catch (_) {}
-              }
-              window.removeEventListener('pointermove', onMove);
-              window.removeEventListener('pointerup', onUp);
-              window.removeEventListener('pointercancel', onUp);
-              if (moved) {
-                statusEl.textContent = `Moved "${b.label}" to X ${Math.round(b.x * 100)}%, Y ${Math.round(b.y * 100)}%`;
-              }
-            };
-            window.addEventListener('pointermove', onMove);
-            window.addEventListener('pointerup', onUp);
-            window.addEventListener('pointercancel', onUp);
-          }, true);
-          labelsEl.appendChild(el);
-        });
+        if (!isMobile) {
+          buttons.forEach(b => {
+            const len = String(b.label || 'Dish').length;
+            const bw = catalogueWorldW * Math.min(0.24, Math.max(0.14, 0.08 + len * 0.013));
+            const bh = bw * (180 / 512);
+            const isActive = b.id === activePreviewBtnId;
+            const tex = createFlatVbtnTexture(b.label, isActive);
+            const mat = new THREE.MeshBasicMaterial({
+              map: tex,
+              transparent: true,
+              side: THREE.DoubleSide,
+              depthWrite: false,
+              polygonOffset: true,
+              polygonOffsetFactor: -2,
+              polygonOffsetUnits: -2
+            });
+            const mesh = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), mat);
+            mesh.rotation.x = -Math.PI / 2;
+            mesh.position.set(
+              (b.x - 0.5) * catalogueWorldW,
+              CATALOGUE_VBTN_Y,
+              (b.y - 0.5) * catalogueWorldH
+            );
+            mesh.userData = { btnId: b.id, isActive };
+            vbtn3dGroup.add(mesh);
+          });
+        }
       }
 
       renderMobileDockPreview(dockEl, true);
@@ -2697,7 +2743,7 @@
         statusEl.textContent = buttons.length
           ? (isMobile
               ? 'Tap any Mobile Screen Button below to preview its 3D model'
-              : 'Drag any Virtual Button to reposition it, or click to view its 3D model above')
+              : 'Click or drag any flat Virtual Button stuck to the menu card')
           : '3D Studio ready — click + Add button or Place Buttons to add 3D dishes';
       }
     }
@@ -2761,11 +2807,15 @@
         cardMesh.position.y = 0.015;
         scene.add(cardMesh);
 
+        vbtn3dGroup = new THREE.Group();
+        scene.add(vbtn3dGroup);
+
         activeFoodGroup = new THREE.Group();
         scene.add(activeFoodGroup);
 
-        // Allow direct dragging of the active 3D model across the catalogue plane
+        // Allow direct dragging of flat 3D virtual buttons and the active 3D model across the catalogue plane
         let isDraggingModel = false;
+        let isDraggingVbtn = false;
         const modelRaycaster = new THREE.Raycaster();
         const modelPointerNdc = new THREE.Vector2();
         const modelHitPoint = new THREE.Vector3();
@@ -2781,9 +2831,74 @@
         };
 
         renderer.domElement.addEventListener('pointerdown', (e) => {
-          if (e.button !== 0 || !activeFoodGroup.children.length) return;
+          if (e.button !== 0) return;
           if (!getNdcFromEvent(e)) return;
           modelRaycaster.setFromCamera(modelPointerNdc, camera);
+
+          // 1) Check flat 3D Virtual Buttons lying flush on the menu card
+          if (buttonConcept !== 'mobile' && vbtn3dGroup && vbtn3dGroup.children.length) {
+            const vbtnHits = modelRaycaster.intersectObjects(vbtn3dGroup.children, false);
+            if (vbtnHits.length) {
+              const hitMesh = vbtnHits[0].object;
+              const btnObj = buttons.find(x => x.id === (hitMesh.userData && hitMesh.userData.btnId));
+              if (btnObj) {
+                e.preventDefault();
+                e.stopPropagation();
+                e.stopImmediatePropagation();
+                isDraggingVbtn = true;
+                controls.enabled = false;
+                const startX = e.clientX, startY = e.clientY;
+                let moved = false;
+                renderer.domElement.style.cursor = 'grabbing';
+                if (renderer.domElement.setPointerCapture) {
+                  renderer.domElement.setPointerCapture(e.pointerId);
+                }
+                show3DAboveButton(btnObj, catalogueWorldW, catalogueWorldH);
+
+                const onBtnMove = (ev) => {
+                  if (!isDraggingVbtn) return;
+                  if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 3) moved = true;
+                  const pos = projectClientToCatalogue(ev.clientX, ev.clientY);
+                  if (!pos) return;
+                  btnObj.x = pos.x;
+                  btnObj.y = pos.y;
+                  updateFlatVbtnPosition(btnObj);
+                  if (activeFoodGroup && activeFoodGroup.children[0]) {
+                    applyActiveModelTransform(btnObj);
+                  }
+                  const pin = pinsLayer.querySelector(`.hotspot-pin[data-id="${btnObj.id}"]`);
+                  if (pin) {
+                    pin.style.left = (btnObj.x * 100) + '%';
+                    pin.style.top = (btnObj.y * 100) + '%';
+                  }
+                  syncInspector();
+                };
+
+                const onBtnUp = (ev) => {
+                  isDraggingVbtn = false;
+                  controls.enabled = true;
+                  renderer.domElement.style.cursor = '';
+                  if (renderer.domElement.releasePointerCapture) {
+                    try { renderer.domElement.releasePointerCapture(ev.pointerId); } catch (_) {}
+                  }
+                  window.removeEventListener('pointermove', onBtnMove);
+                  window.removeEventListener('pointerup', onBtnUp);
+                  window.removeEventListener('pointercancel', onBtnUp);
+                  if (moved) {
+                    statusEl.textContent = `Moved "${btnObj.label}" to X ${Math.round(btnObj.x * 100)}%, Y ${Math.round(btnObj.y * 100)}%`;
+                  }
+                };
+
+                window.addEventListener('pointermove', onBtnMove);
+                window.addEventListener('pointerup', onBtnUp);
+                window.addEventListener('pointercancel', onBtnUp);
+                return;
+              }
+            }
+          }
+
+          // 2) Otherwise check active 3D food model dragging
+          if (!activeFoodGroup.children.length) return;
           const hits = modelRaycaster.intersectObjects(activeFoodGroup.children, true);
           if (!hits.length) return;
           const activeBtn = buttons.find(x => x.id === activePreviewBtnId);
@@ -2834,32 +2949,23 @@
         }, true);
 
         renderer.domElement.addEventListener('pointermove', (e) => {
-          if (isDraggingModel || !activeFoodGroup.children.length) return;
+          if (isDraggingModel || isDraggingVbtn) return;
           if (!getNdcFromEvent(e)) return;
           modelRaycaster.setFromCamera(modelPointerNdc, camera);
-          const hits = modelRaycaster.intersectObjects(activeFoodGroup.children, true);
-          renderer.domElement.style.cursor = hits.length ? 'grab' : '';
+          const hitVbtn = buttonConcept !== 'mobile' && vbtn3dGroup && vbtn3dGroup.children.length
+            && modelRaycaster.intersectObjects(vbtn3dGroup.children, false).length > 0;
+          const hitModel = activeFoodGroup.children.length
+            && modelRaycaster.intersectObjects(activeFoodGroup.children, true).length > 0;
+          renderer.domElement.style.cursor = (hitVbtn || hitModel) ? 'grab' : '';
         });
 
         syncThreeStudio();
 
-        const v = new THREE.Vector3();
         const loop = () => {
           animId = requestAnimationFrame(loop);
           controls.update();
           if (activeFoodGroup.children[0]) activeFoodGroup.children[0].rotation.y += 0.015;
           renderer.render(scene, camera);
-
-          const cw = box.clientWidth || width;
-          const ch = box.clientHeight || height;
-          // Project virtual buttons onto 3D catalogue surface
-          Array.from(labelsEl.children).forEach(el => {
-            const b = buttons.find(x => x.id === Number(el.dataset.id));
-            if (!b) return;
-            v.set((b.x - 0.5) * catalogueWorldW, 0.06, (b.y - 0.5) * catalogueWorldH).project(camera);
-            el.style.left = ((v.x * 0.5 + 0.5) * cw) + 'px';
-            el.style.top = ((-v.y * 0.5 + 0.5) * ch) + 'px';
-          });
         };
         loop();
       } catch (err) {
@@ -2878,11 +2984,11 @@
       mesh.scale.set(b.scale, b.scale, b.scale);
       mesh.position.set((mp.x - 0.5) * w, CATALOGUE_SURFACE_Y + mp.h, (mp.y - 0.5) * h);
       activeFoodGroup.add(mesh);
-      document.querySelectorAll('.ar-vbtn-3d').forEach(el => el.classList.toggle('active', Number(el.dataset.id) === b.id));
+      refreshFlatVbtnMaterials();
       document.querySelectorAll('#studio-mobile-dock .mobile-dock-btn').forEach(el => el.classList.toggle('active', Number(el.dataset.id) === b.id));
       document.getElementById('preview-status').textContent = buttonConcept === 'mobile'
         ? `Showing 3D: ${b.label} — tap a button below or drag the 3D model to reposition`
-        : `Showing 3D: ${b.label} — drag the button or the 3D model to reposition`;
+        : `Showing 3D: ${b.label} — drag the flat button on the menu or the 3D model to reposition`;
     }
 
     // ---------- EXPORT MOBILE MINDAR HTML & QR ----------
@@ -3214,10 +3320,10 @@
         const hw = (bwNum + 0.04).toFixed(3);
         const tw = (bwNum * 3.6).toFixed(2);
         return `
-      <a-entity id="vbtn-${i}" position="${ax} ${ay} 0.004" visible="false">
-        <a-plane id="vbtn-bg-${i}" width="${bw}" height="0.054" color="#f59e0b" material="shader: flat; side: double; opacity: 0.94; transparent: true;"></a-plane>
+      <a-entity id="vbtn-${i}" position="${ax} ${ay} 0" visible="false">
+        <a-plane id="vbtn-bg-${i}" width="${bw}" height="0.054" color="#f59e0b" material="shader: flat; side: double; opacity: 0.96; transparent: true; polygonOffset: true; polygonOffsetFactor: -2;"></a-plane>
         <a-plane id="vbtn-hit-${i}" data-index="${i}" width="${hw}" height="0.080" position="0 0 0.001" material="shader: flat; side: double; opacity: 0; transparent: true; depthWrite: false;"></a-plane>
-        <a-text value="${safeLabel}" align="center" color="#0f172a" width="${tw}" position="0 0 0.003"></a-text>
+        <a-text value="${safeLabel}" align="center" color="#0f172a" width="${tw}" position="0 0 0.001"></a-text>
       </a-entity>`;
       }).join('');
 
