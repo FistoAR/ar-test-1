@@ -131,9 +131,16 @@
           if (!isMobile) {
             var vax = ((bx - 0.5) * 1.0).toFixed(3);
             var vay = ((0.5 - by) * targetH).toFixed(3);
-            vbtnsXml += '<a-entity id="vbtn-' + i + '" position="' + vax + ' ' + vay + ' 0.025" visible="false">' +
-              '<a-plane id="vbtn-hit-' + i + '" data-index="' + i + '" width="0.28" height="0.10" color="#f59e0b" material="side: double; opacity: 0.94"></a-plane>' +
-              '<a-text value="' + escAttr(lbl) + '" align="center" color="#0f172a" width="1.1" position="0 0 0.012"></a-text>' +
+            var bwNum = Math.min(0.24, Math.max(0.14, 0.08 + lbl.length * 0.013));
+            var bw = bwNum.toFixed(3);
+            var bh = '0.054';
+            var hw = (bwNum + 0.04).toFixed(3);
+            var hh = '0.080';
+            var tw = (bwNum * 3.6).toFixed(2);
+            vbtnsXml += '<a-entity id="vbtn-' + i + '" position="' + vax + ' ' + vay + ' 0.004" visible="false">' +
+              '<a-plane id="vbtn-bg-' + i + '" width="' + bw + '" height="' + bh + '" color="#f59e0b" material="shader: flat; side: double; opacity: 0.94; transparent: true;"></a-plane>' +
+              '<a-plane id="vbtn-hit-' + i + '" data-index="' + i + '" width="' + hw + '" height="' + hh + '" position="0 0 0.001" material="shader: flat; side: double; opacity: 0; transparent: true; depthWrite: false;"></a-plane>' +
+              '<a-text value="' + escAttr(lbl) + '" align="center" color="#0f172a" width="' + tw + '" position="0 0 0.003"></a-text>' +
               '</a-entity>';
           } else {
             var btn = document.createElement('button');
@@ -147,7 +154,7 @@
 
           var max = ((mx - 0.5) * 1.0).toFixed(3);
           var may = ((0.5 - my) * targetH).toFixed(3);
-          var maz = (0.025 + mh * 0.45).toFixed(3);
+          var maz = (0.006 + mh * 0.45).toFixed(3);
           var ms = (sc * 0.25).toFixed(3);
           modelsXml += '<a-entity id="model-' + i + '" data-base-scale="' + ms + '" position="' + max + ' ' + may + ' ' + maz + '" rotation="0 0 0" visible="false" scale="' + ms + ' ' + ms + ' ' + ms + '">' +
             foodXml(b.m) + '</a-entity>';
@@ -156,19 +163,20 @@
         // Load A-Frame then MindAR cleanly (no Three.js r128 conflict!)
         loadScript('https://aframe.io/releases/1.5.0/aframe.min.js', function () {
           loadScript('https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js', function () {
-            var sceneAttrs = isMobile ? '' : ' cursor="rayOrigin: mouse; fuse: false" raycaster="objects: .clickable; far: 100"';
             var sceneWrap = document.createElement('div');
             sceneWrap.innerHTML =
-              '<a-scene id="ar-scene" mindar-image="imageTargetSrc: ./targets.mind; uiScanning: yes; filterMinCF: 0.0001; filterBeta: 0.001; warmupTolerance: 8; missTolerance: 10;" color-space="sRGB" renderer="alpha: true; antialias: true; colorManagement: true; physicallyCorrectLights: true;" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false"' + sceneAttrs + '>' +
+              '<a-scene id="ar-scene" mindar-image="imageTargetSrc: ./targets.mind; uiScanning: yes; filterMinCF: 0.00005; filterBeta: 0.0005; warmupTolerance: 10; missTolerance: 15;" color-space="sRGB" renderer="alpha: true; antialias: true; colorManagement: true; physicallyCorrectLights: true;" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">' +
               '<a-camera position="0 0 0" look-controls="enabled: false"></a-camera>' +
-              '<a-entity id="target" mindar-image-target="targetIndex: 0">' +
               '<a-light type="ambient" intensity="1.35"></a-light>' +
               '<a-light type="directional" position="1 2 2" intensity="1.5"></a-light>' +
+              '<a-entity id="target" mindar-image-target="targetIndex: 0"></a-entity>' +
+              '<a-entity id="stable-anchor" visible="false">' +
               vbtnsXml + modelsXml + '</a-entity></a-scene>';
             document.body.appendChild(sceneWrap.firstChild);
 
             var sceneEl = document.getElementById('ar-scene');
             var target = document.getElementById('target');
+            var stableAnchor = document.getElementById('stable-anchor');
             var count = items.length;
             var targetActive = false;
             var activeIdx = -1;
@@ -210,18 +218,83 @@
               zoom = 1.0;
               for (var j = 0; j < count; j++) {
                 var m = document.getElementById('model-' + j);
-                var h = document.getElementById('vbtn-hit-' + j);
+                var bg = document.getElementById('vbtn-bg-' + j);
                 var d = document.getElementById('dock-btn-' + j);
                 var isSel = j === nextIdx;
                 if (m) m.setAttribute('visible', isSel);
-                if (h) h.setAttribute('color', isSel ? '#10b981' : '#f59e0b');
+                if (bg) bg.setAttribute('color', isSel ? '#10b981' : '#f59e0b');
                 if (d) d.classList.toggle('active', isSel);
               }
               if (nextIdx >= 0) applyModelTransform();
               restoreActivePill();
             }
 
-            // Manual touch gestures: 1-finger drag rotates (±90° = 180°), 2-finger pinch scales (0.5x–2.5x)
+            // Dead-zone + lerp/slerp pose stabilizer to eliminate tracking shake
+            var hasStablePose = false;
+            var sPos = null, sQuat = null, sScale = null, tPos = null, tQuat = null, tScale = null;
+            function stabilizeTick() {
+              requestAnimationFrame(stabilizeTick);
+              if (!targetActive || !target || !target.object3D || !stableAnchor || !stableAnchor.object3D || !window.THREE) return;
+              if (!sPos) {
+                sPos = new THREE.Vector3(); sQuat = new THREE.Quaternion(); sScale = new THREE.Vector3(1, 1, 1);
+                tPos = new THREE.Vector3(); tQuat = new THREE.Quaternion(); tScale = new THREE.Vector3(1, 1, 1);
+              }
+              target.object3D.updateMatrixWorld(true);
+              target.object3D.matrixWorld.decompose(tPos, tQuat, tScale);
+              if (!hasStablePose) {
+                sPos.copy(tPos); sQuat.copy(tQuat); sScale.copy(tScale);
+                hasStablePose = true;
+              } else {
+                var pDiff = sPos.distanceTo(tPos);
+                var aDiff = sQuat.angleTo ? sQuat.angleTo(tQuat) : (2 * Math.acos(Math.min(1, Math.abs(sQuat.dot(tQuat)))));
+                var scDiff = Math.abs(sScale.x - tScale.x);
+                if (pDiff > 0.008 || aDiff > 0.018 || scDiff > 0.012) {
+                  sPos.lerp(tPos, 0.2);
+                  sQuat.slerp(tQuat, 0.2);
+                  sScale.lerp(tScale, 0.2);
+                }
+              }
+              stableAnchor.object3D.position.copy(sPos);
+              stableAnchor.object3D.quaternion.copy(sQuat);
+              stableAnchor.object3D.scale.copy(sScale);
+            }
+            requestAnimationFrame(stabilizeTick);
+
+            // Direct Three.js raycast picker for reliable mobile tap detection on 3D virtual buttons
+            function pickVirtualButton(clientX, clientY) {
+              if (isMobile || !targetActive || !sceneEl || !sceneEl.camera || !window.THREE) return -1;
+              var canvas = sceneEl.canvas;
+              var rect = canvas ? canvas.getBoundingClientRect() : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+              if (!rect.width || !rect.height) return -1;
+              var ndc = new THREE.Vector2(
+                ((clientX - rect.left) / rect.width) * 2 - 1,
+                -((clientY - rect.top) / rect.height) * 2 + 1
+              );
+              var rc = new THREE.Raycaster();
+              rc.setFromCamera(ndc, sceneEl.camera);
+              if (stableAnchor && stableAnchor.object3D) stableAnchor.object3D.updateMatrixWorld(true);
+              var meshes = [];
+              for (var j = 0; j < count; j++) {
+                var hitEl = document.getElementById('vbtn-hit-' + j);
+                var bgEl = document.getElementById('vbtn-bg-' + j);
+                [hitEl, bgEl].forEach(function (el) {
+                  if (el && el.object3D) {
+                    el.object3D.traverse(function (obj) {
+                      if (obj.isMesh) { obj.userData.__vbtnIdx = j; meshes.push(obj); }
+                    });
+                  }
+                });
+              }
+              if (!meshes.length) return -1;
+              var hits = rc.intersectObjects(meshes, false);
+              return hits.length ? hits[0].object.userData.__vbtnIdx : -1;
+            }
+
+            // Manual touch gestures: tap picks virtual button; 1-finger drag rotates (±90° = 180°); 2-finger pinch zooms (0.5x–2.5x)
+            var tapStartX = null;
+            var tapStartY = null;
+            var tapMoved = false;
+            var wasPinching = false;
             var dragX = null;
             var dragStartRot = 0;
             var pinchStartDist = null;
@@ -237,27 +310,41 @@
               );
             };
             document.addEventListener('touchstart', function (e) {
-              if (!targetActive || activeIdx < 0 || isUiTouch(e)) return;
+              if (!targetActive || isUiTouch(e)) return;
               if (e.touches.length === 1) {
-                dragX = e.touches[0].clientX;
+                tapStartX = e.touches[0].clientX;
+                tapStartY = e.touches[0].clientY;
+                tapMoved = false;
+                wasPinching = false;
+                dragX = activeIdx >= 0 ? tapStartX : null;
                 dragStartRot = rotDeg;
                 pinchStartDist = null;
               } else if (e.touches.length === 2) {
+                tapMoved = true;
+                wasPinching = true;
                 dragX = null;
-                pinchStartDist = touchDist(e.touches);
-                pinchStartZoom = zoom;
+                if (activeIdx >= 0) {
+                  pinchStartDist = touchDist(e.touches);
+                  pinchStartZoom = zoom;
+                }
               }
             }, { passive: true });
             document.addEventListener('touchmove', function (e) {
-              if (!targetActive || activeIdx < 0) return;
-              if (e.touches.length === 1 && dragX !== null) {
+              if (!targetActive) return;
+              if (e.touches.length === 1 && tapStartX !== null) {
+                var moveDist = Math.hypot(e.touches[0].clientX - tapStartX, e.touches[0].clientY - tapStartY);
+                if (moveDist > 12) tapMoved = true;
+                if (activeIdx >= 0 && tapMoved && dragX !== null) {
+                  e.preventDefault();
+                  var dx = e.touches[0].clientX - dragX;
+                  rotDeg = Math.max(-90, Math.min(90, dragStartRot + dx * 0.45));
+                  applyModelTransform();
+                  setPill('Rotate: ' + (rotDeg >= 0 ? '+' : '') + Math.round(rotDeg) + '° (180° range)', '#059669');
+                }
+              } else if (e.touches.length === 2 && activeIdx >= 0 && pinchStartDist && pinchStartDist > 10) {
                 e.preventDefault();
-                var dx = e.touches[0].clientX - dragX;
-                rotDeg = Math.max(-90, Math.min(90, dragStartRot + dx * 0.45));
-                applyModelTransform();
-                setPill('Rotate: ' + (rotDeg >= 0 ? '+' : '') + Math.round(rotDeg) + '° (180° range)', '#059669');
-              } else if (e.touches.length === 2 && pinchStartDist && pinchStartDist > 10) {
-                e.preventDefault();
+                tapMoved = true;
+                wasPinching = true;
                 var ratio = touchDist(e.touches) / pinchStartDist;
                 zoom = Math.max(0.5, Math.min(2.5, pinchStartZoom * ratio));
                 applyModelTransform();
@@ -266,38 +353,68 @@
             }, { passive: false });
             document.addEventListener('touchend', function (e) {
               if (e.touches.length === 0) {
+                if (!isMobile && !tapMoved && !wasPinching && tapStartX !== null && targetActive) {
+                  var picked = pickVirtualButton(tapStartX, tapStartY);
+                  if (picked >= 0) {
+                    if (e.cancelable) e.preventDefault();
+                    applySel(activeIdx === picked ? -1 : picked);
+                  }
+                } else {
+                  restoreActivePill();
+                }
+                tapStartX = null;
+                tapStartY = null;
+                tapMoved = false;
+                wasPinching = false;
                 dragX = null;
                 pinchStartDist = null;
-                restoreActivePill();
               } else if (e.touches.length === 1) {
                 pinchStartDist = null;
-                dragX = e.touches[0].clientX;
+                dragX = activeIdx >= 0 ? e.touches[0].clientX : null;
                 dragStartRot = rotDeg;
               }
-            }, { passive: true });
+            }, { passive: false });
             document.addEventListener('touchcancel', function () {
+              tapStartX = null;
+              tapStartY = null;
+              tapMoved = false;
+              wasPinching = false;
               dragX = null;
               pinchStartDist = null;
               restoreActivePill();
             }, { passive: true });
-            // Desktop mouse drag fallback for testing
+            // Desktop mouse click (tap virtual button) + drag (rotate 3D model)
             var mouseDownX = null;
+            var mouseDownY = null;
+            var mouseMoved = false;
             var mouseStartRot = 0;
             document.addEventListener('mousedown', function (e) {
-              if (!targetActive || activeIdx < 0 || isUiTouch(e)) return;
+              if (!targetActive || isUiTouch(e)) return;
               mouseDownX = e.clientX;
+              mouseDownY = e.clientY;
+              mouseMoved = false;
               mouseStartRot = rotDeg;
             });
             document.addEventListener('mousemove', function (e) {
-              if (mouseDownX === null || !targetActive || activeIdx < 0) return;
-              rotDeg = Math.max(-90, Math.min(90, mouseStartRot + (e.clientX - mouseDownX) * 0.45));
-              applyModelTransform();
-              setPill('Rotate: ' + (rotDeg >= 0 ? '+' : '') + Math.round(rotDeg) + '° (180° range)', '#059669');
+              if (mouseDownX === null || !targetActive) return;
+              if (Math.hypot(e.clientX - mouseDownX, e.clientY - mouseDownY) > 6) mouseMoved = true;
+              if (activeIdx >= 0 && mouseMoved) {
+                rotDeg = Math.max(-90, Math.min(90, mouseStartRot + (e.clientX - mouseDownX) * 0.45));
+                applyModelTransform();
+                setPill('Rotate: ' + (rotDeg >= 0 ? '+' : '') + Math.round(rotDeg) + '° (180° range)', '#059669');
+              }
             });
-            document.addEventListener('mouseup', function () {
+            document.addEventListener('mouseup', function (e) {
               if (mouseDownX === null) return;
+              if (!isMobile && !mouseMoved && targetActive) {
+                var picked = pickVirtualButton(e.clientX, e.clientY);
+                if (picked >= 0) applySel(activeIdx === picked ? -1 : picked);
+              } else {
+                restoreActivePill();
+              }
               mouseDownX = null;
-              restoreActivePill();
+              mouseDownY = null;
+              mouseMoved = false;
             });
 
             function setBtns(show) {
@@ -343,11 +460,15 @@
             });
             target.addEventListener('targetFound', function () {
               targetActive = true;
+              hasStablePose = false;
+              if (stableAnchor) stableAnchor.setAttribute('visible', true);
               setBtns(true);
               applySel(-1);
             });
             target.addEventListener('targetLost', function () {
               targetActive = false;
+              hasStablePose = false;
+              if (stableAnchor) stableAnchor.setAttribute('visible', false);
               applySel(-1);
               setBtns(false);
               setPill('Point camera at your menu card', 'rgba(15,23,42,0.88)');
@@ -3086,11 +3207,17 @@
       const vbtnsXml = isMobile ? '' : buttons.map((b, i) => {
         const ax = ((b.x - 0.5) * 1.0).toFixed(3);
         const ay = ((0.5 - b.y) * targetH).toFixed(3);
-        const safeLabel = escapeXmlAttr(b.label);
+        const lbl = String(b.label || 'Dish');
+        const safeLabel = escapeXmlAttr(lbl);
+        const bwNum = Math.min(0.24, Math.max(0.14, 0.08 + lbl.length * 0.013));
+        const bw = bwNum.toFixed(3);
+        const hw = (bwNum + 0.04).toFixed(3);
+        const tw = (bwNum * 3.6).toFixed(2);
         return `
-      <a-entity id="vbtn-${i}" position="${ax} ${ay} 0.025" visible="false">
-        <a-plane id="vbtn-hit-${i}" data-index="${i}" width="0.28" height="0.10" color="#f59e0b" material="side: double; opacity: 0.94"></a-plane>
-        <a-text value="${safeLabel}" align="center" color="#0f172a" width="1.1" position="0 0 0.012"></a-text>
+      <a-entity id="vbtn-${i}" position="${ax} ${ay} 0.004" visible="false">
+        <a-plane id="vbtn-bg-${i}" width="${bw}" height="0.054" color="#f59e0b" material="shader: flat; side: double; opacity: 0.94; transparent: true;"></a-plane>
+        <a-plane id="vbtn-hit-${i}" data-index="${i}" width="${hw}" height="0.080" position="0 0 0.001" material="shader: flat; side: double; opacity: 0; transparent: true; depthWrite: false;"></a-plane>
+        <a-text value="${safeLabel}" align="center" color="#0f172a" width="${tw}" position="0 0 0.003"></a-text>
       </a-entity>`;
       }).join('');
 
@@ -3098,7 +3225,7 @@
         const mp = getModelPos(b);
         const ax = ((mp.x - 0.5) * 1.0).toFixed(3);
         const ay = ((0.5 - mp.y) * targetH).toFixed(3);
-        const az = (0.025 + Math.max(0, mp.h) * 0.45).toFixed(3);
+        const az = (0.006 + Math.max(0, mp.h) * 0.45).toFixed(3);
         const s = (b.scale * 0.25).toFixed(3);
         return `
       <a-entity id="model-${i}" data-base-scale="${s}" position="${ax} ${ay} ${az}" rotation="0 0 0" visible="false" scale="${s} ${s} ${s}">
@@ -3167,16 +3294,17 @@
   ${dockDiv}
   <a-scene
     id="ar-scene"
-    mindar-image="imageTargetSrc: ./targets.mind; uiScanning: yes; filterMinCF: 0.0001; filterBeta: 0.001; warmupTolerance: 8; missTolerance: 10;"
+    mindar-image="imageTargetSrc: ./targets.mind; uiScanning: yes; filterMinCF: 0.00005; filterBeta: 0.0005; warmupTolerance: 10; missTolerance: 15;"
     color-space="sRGB"
     renderer="alpha: true; antialias: true; colorManagement: true; physicallyCorrectLights: true;"
     vr-mode-ui="enabled: false"
-    device-orientation-permission-ui="enabled: false"${sceneInteractionAttrs}
+    device-orientation-permission-ui="enabled: false"
   >
     <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
-    <a-entity id="target" mindar-image-target="targetIndex: 0">
-      <a-light type="ambient" intensity="1.35"></a-light>
-      <a-light type="directional" position="1 2 2" intensity="1.5"></a-light>
+    <a-light type="ambient" intensity="1.35"></a-light>
+    <a-light type="directional" position="1 2 2" intensity="1.5"></a-light>
+    <a-entity id="target" mindar-image-target="targetIndex: 0"></a-entity>
+    <a-entity id="stable-anchor" visible="false">
       ${vbtnsXml}
       ${modelsXml}
     </a-entity>
@@ -3185,6 +3313,7 @@
     const sceneEl = document.getElementById('ar-scene');
     const pill = document.getElementById('pill');
     const target = document.getElementById('target');
+    const stableAnchor = document.getElementById('stable-anchor');
     const arUi = document.getElementById('ar-ui');
     const labels = ${labelsJson};
     const count = ${count};
@@ -3228,18 +3357,79 @@
       zoom = 1.0;
       for (let j = 0; j < count; j++) {
         const model = document.getElementById('model-' + j);
-        const hit = document.getElementById('vbtn-hit-' + j);
+        const bg = document.getElementById('vbtn-bg-' + j);
         const dock = document.getElementById('dock-btn-' + j);
         const isSelected = j === nextIdx;
         if (model) model.setAttribute('visible', isSelected);
-        if (hit) hit.setAttribute('color', isSelected ? '#10b981' : '#f59e0b');
+        if (bg) bg.setAttribute('color', isSelected ? '#10b981' : '#f59e0b');
         if (dock) dock.classList.toggle('active', isSelected);
       }
       if (nextIdx >= 0) applyModelTransform();
       restoreActivePill();
     }
 
-    // Manual touch gestures: 1-finger drag rotates (±90° = 180°), 2-finger pinch scales (0.5x–2.5x)
+    // Dead-zone + lerp/slerp stabilizer for rock-steady placement
+    let hasStablePose = false;
+    let sPos = null, sQuat = null, sScale = null, tPos = null, tQuat = null, tScale = null;
+    function stabilizeTick() {
+      requestAnimationFrame(stabilizeTick);
+      if (!targetActive || !target || !target.object3D || !stableAnchor || !stableAnchor.object3D || !window.THREE) return;
+      if (!sPos) {
+        sPos = new THREE.Vector3(); sQuat = new THREE.Quaternion(); sScale = new THREE.Vector3(1, 1, 1);
+        tPos = new THREE.Vector3(); tQuat = new THREE.Quaternion(); tScale = new THREE.Vector3(1, 1, 1);
+      }
+      target.object3D.updateMatrixWorld(true);
+      target.object3D.matrixWorld.decompose(tPos, tQuat, tScale);
+      if (!hasStablePose) {
+        sPos.copy(tPos); sQuat.copy(tQuat); sScale.copy(tScale);
+        hasStablePose = true;
+      } else {
+        const pDiff = sPos.distanceTo(tPos);
+        const aDiff = sQuat.angleTo ? sQuat.angleTo(tQuat) : (2 * Math.acos(Math.min(1, Math.abs(sQuat.dot(tQuat)))));
+        const scDiff = Math.abs(sScale.x - tScale.x);
+        if (pDiff > 0.008 || aDiff > 0.018 || scDiff > 0.012) {
+          sPos.lerp(tPos, 0.2);
+          sQuat.slerp(tQuat, 0.2);
+          sScale.lerp(tScale, 0.2);
+        }
+      }
+      stableAnchor.object3D.position.copy(sPos);
+      stableAnchor.object3D.quaternion.copy(sQuat);
+      stableAnchor.object3D.scale.copy(sScale);
+    }
+    requestAnimationFrame(stabilizeTick);
+
+    function pickVirtualButton(clientX, clientY) {
+      if (isMobileHud || !targetActive || !sceneEl || !sceneEl.camera || !window.THREE) return -1;
+      const rect = sceneEl.canvas ? sceneEl.canvas.getBoundingClientRect() : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+      if (!rect.width || !rect.height) return -1;
+      const ndc = new THREE.Vector2(
+        ((clientX - rect.left) / rect.width) * 2 - 1,
+        -((clientY - rect.top) / rect.height) * 2 + 1
+      );
+      const rc = new THREE.Raycaster();
+      rc.setFromCamera(ndc, sceneEl.camera);
+      if (stableAnchor && stableAnchor.object3D) stableAnchor.object3D.updateMatrixWorld(true);
+      const meshes = [];
+      for (let j = 0; j < count; j++) {
+        [document.getElementById('vbtn-hit-' + j), document.getElementById('vbtn-bg-' + j)].forEach(el => {
+          if (el && el.object3D) {
+            el.object3D.traverse(obj => {
+              if (obj.isMesh) { obj.userData.__vbtnIdx = j; meshes.push(obj); }
+            });
+          }
+        });
+      }
+      if (!meshes.length) return -1;
+      const hits = rc.intersectObjects(meshes, false);
+      return hits.length ? hits[0].object.userData.__vbtnIdx : -1;
+    }
+
+    // Manual touch gestures: tap picks virtual button; 1-finger drag rotates (±90° = 180°); 2-finger pinch zooms (0.5x–2.5x)
+    let tapStartX = null;
+    let tapStartY = null;
+    let tapMoved = false;
+    let wasPinching = false;
     let dragX = null;
     let dragStartRot = 0;
     let pinchStartDist = null;
@@ -3248,26 +3438,39 @@
     const touchDist = (t) => Math.hypot(t[1].clientX - t[0].clientX, t[1].clientY - t[0].clientY);
 
     document.addEventListener('touchstart', (e) => {
-      if (!targetActive || activeIdx < 0 || isUiTouch(e)) return;
+      if (!targetActive || isUiTouch(e)) return;
       if (e.touches.length === 1) {
-        dragX = e.touches[0].clientX;
+        tapStartX = e.touches[0].clientX;
+        tapStartY = e.touches[0].clientY;
+        tapMoved = false;
+        wasPinching = false;
+        dragX = activeIdx >= 0 ? tapStartX : null;
         dragStartRot = rotDeg;
         pinchStartDist = null;
       } else if (e.touches.length === 2) {
+        tapMoved = true;
+        wasPinching = true;
         dragX = null;
-        pinchStartDist = touchDist(e.touches);
-        pinchStartZoom = zoom;
+        if (activeIdx >= 0) {
+          pinchStartDist = touchDist(e.touches);
+          pinchStartZoom = zoom;
+        }
       }
     }, { passive: true });
     document.addEventListener('touchmove', (e) => {
-      if (!targetActive || activeIdx < 0) return;
-      if (e.touches.length === 1 && dragX !== null) {
+      if (!targetActive) return;
+      if (e.touches.length === 1 && tapStartX !== null) {
+        if (Math.hypot(e.touches[0].clientX - tapStartX, e.touches[0].clientY - tapStartY) > 12) tapMoved = true;
+        if (activeIdx >= 0 && tapMoved && dragX !== null) {
+          e.preventDefault();
+          rotDeg = Math.max(-90, Math.min(90, dragStartRot + (e.touches[0].clientX - dragX) * 0.45));
+          applyModelTransform();
+          setPill('Rotate: ' + (rotDeg >= 0 ? '+' : '') + Math.round(rotDeg) + '° (180° range)', '#059669');
+        }
+      } else if (e.touches.length === 2 && activeIdx >= 0 && pinchStartDist && pinchStartDist > 10) {
         e.preventDefault();
-        rotDeg = Math.max(-90, Math.min(90, dragStartRot + (e.touches[0].clientX - dragX) * 0.45));
-        applyModelTransform();
-        setPill('Rotate: ' + (rotDeg >= 0 ? '+' : '') + Math.round(rotDeg) + '° (180° range)', '#059669');
-      } else if (e.touches.length === 2 && pinchStartDist && pinchStartDist > 10) {
-        e.preventDefault();
+        tapMoved = true;
+        wasPinching = true;
         zoom = Math.max(0.5, Math.min(2.5, pinchStartZoom * (touchDist(e.touches) / pinchStartDist)));
         applyModelTransform();
         setPill('Zoom: ' + zoom.toFixed(1) + 'x', '#059669');
@@ -3275,16 +3478,32 @@
     }, { passive: false });
     document.addEventListener('touchend', (e) => {
       if (e.touches.length === 0) {
+        if (!isMobileHud && !tapMoved && !wasPinching && tapStartX !== null && targetActive) {
+          const picked = pickVirtualButton(tapStartX, tapStartY);
+          if (picked >= 0) {
+            if (e.cancelable) e.preventDefault();
+            applySelection(activeIdx === picked ? -1 : picked);
+          }
+        } else {
+          restoreActivePill();
+        }
+        tapStartX = null;
+        tapStartY = null;
+        tapMoved = false;
+        wasPinching = false;
         dragX = null;
         pinchStartDist = null;
-        restoreActivePill();
       } else if (e.touches.length === 1) {
         pinchStartDist = null;
-        dragX = e.touches[0].clientX;
+        dragX = activeIdx >= 0 ? e.touches[0].clientX : null;
         dragStartRot = rotDeg;
       }
-    }, { passive: true });
+    }, { passive: false });
     document.addEventListener('touchcancel', () => {
+      tapStartX = null;
+      tapStartY = null;
+      tapMoved = false;
+      wasPinching = false;
       dragX = null;
       pinchStartDist = null;
       restoreActivePill();
@@ -3325,12 +3544,16 @@
 
     target.addEventListener('targetFound', () => {
       targetActive = true;
+      hasStablePose = false;
+      if (stableAnchor) stableAnchor.setAttribute('visible', true);
       setButtonsVisible(true);
       applySelection(-1);
     });
 
     target.addEventListener('targetLost', () => {
       targetActive = false;
+      hasStablePose = false;
+      if (stableAnchor) stableAnchor.setAttribute('visible', false);
       applySelection(-1);
       setButtonsVisible(false);
       setPill('Point camera at your catalogue', 'rgba(15,23,42,0.88)');
