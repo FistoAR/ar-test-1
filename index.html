@@ -1122,6 +1122,58 @@
       display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
       flex: 0 0 auto; z-index: 10;
     }
+    /* Template Gallery Home View */
+    .creator-home {
+      flex: 1; min-height: 0; overflow-y: auto; padding: 34px 28px 48px;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(245,158,11,0.08), transparent 36%),
+        radial-gradient(circle at 85% 90%, rgba(16,185,129,0.06), transparent 34%),
+        var(--bg);
+    }
+    .creator-home-inner { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+    .creator-home-hero { text-align: center; display: flex; flex-direction: column; gap: 6px; }
+    .creator-home-hero h2 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+    .creator-home-hero p { font-size: 13.5px; color: var(--muted); }
+    .creator-gallery-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px;
+    }
+    @media (max-width: 980px) { .creator-gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 620px) { .creator-gallery-grid { grid-template-columns: 1fr; } .creator-home { padding: 20px 14px 36px; } }
+    .gallery-card {
+      background: var(--panel); border: 1.5px solid var(--border); border-radius: 14px;
+      overflow: hidden; cursor: pointer; display: flex; flex-direction: column;
+      transition: transform 0.16s, border-color 0.16s, box-shadow 0.16s;
+      text-align: left; color: var(--text); padding: 0;
+    }
+    .gallery-card:hover {
+      transform: translateY(-4px); border-color: var(--accent);
+      box-shadow: 0 18px 40px rgba(0,0,0,0.45), 0 0 0 1px rgba(245,158,11,0.3);
+    }
+    .gallery-thumb-wrap {
+      height: 210px; background: var(--panel-2);
+      display: flex; align-items: center; justify-content: center; padding: 14px;
+      border-bottom: 1px solid var(--border); position: relative;
+    }
+    .gallery-thumb-wrap canvas {
+      max-width: 100%; max-height: 100%; width: auto; height: auto;
+      border-radius: 6px; box-shadow: 0 10px 26px rgba(0,0,0,0.45);
+    }
+    .gallery-badge {
+      position: absolute; top: 10px; left: 10px;
+      background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #0f172a;
+      font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .gallery-card-body {
+      padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .gallery-card-body strong { display: block; font-size: 14px; font-weight: 800; }
+    .gallery-card-body small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .gallery-open-pill {
+      font-size: 11px; font-weight: 700; color: var(--accent);
+      background: var(--accent-soft); padding: 5px 10px; border-radius: 999px; white-space: nowrap;
+    }
+    .gallery-card:hover .gallery-open-pill { background: var(--accent); color: #0f172a; }
     .creator-grid {
       flex: 1; min-height: 0;
       display: grid; grid-template-columns: 282px 1fr 312px; gap: 0;
@@ -1295,7 +1347,7 @@
 
       <div class="section-title" style="justify-content:center; margin-top:4px;">Or start instantly with a template</div>
       <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
-        <button class="btn" type="button" onclick="openTemplateCreator(); applyCreatorPreset('special-poster');">🔥 Special Food Poster</button>
+        <button class="btn" type="button" onclick="openTemplateCreator('special-poster')">🔥 Special Food Poster</button>
         <button class="btn" type="button" onclick="loadTemplate('south-indian')">South Indian</button>
         <button class="btn" type="button" onclick="loadTemplate('biryani')">Royal Biryani</button>
         <button class="btn" type="button" onclick="loadTemplate('cafe')">Modern Cafe</button>
@@ -1491,28 +1543,34 @@
         </div>
 
         <div class="toolbar">
+          <button class="btn" id="btn-creator-all-tpl" type="button" style="display:none;" onclick="showCreatorHome()">← All Templates</button>
           <button class="btn" type="button" onclick="closeTemplateCreator()">← Back to Studio</button>
-          <button class="btn" type="button" onclick="downloadCreatorPng()">⬇ Download PNG</button>
-          <button class="btn" type="button" onclick="saveCurrentCreatorTemplate()">💾 Save Template</button>
-          <button class="btn btn-primary" type="button" onclick="applyCreatorToStudio()">Use Template in Studio →</button>
+          <button class="btn creator-editor-only" type="button" style="display:none;" onclick="downloadCreatorPng()">⬇ Download PNG</button>
+          <button class="btn creator-editor-only" type="button" style="display:none;" onclick="saveCurrentCreatorTemplate()">💾 Save Template</button>
+          <button class="btn btn-primary creator-editor-only" type="button" style="display:none;" onclick="applyCreatorToStudio()">Use Template in Studio →</button>
         </div>
       </div>
 
-      <!-- 3-Column Workspace -->
-      <div class="creator-grid">
-        <!-- LEFT SIDEBAR: Presets, Theme, Colors & Options -->
-        <aside class="creator-side creator-side-left">
-          <div class="panel-card">
-            <div class="section-title">Start from Preset</div>
-            <div class="tpl-grid">
-              <button class="tpl-btn" type="button" onclick="applyCreatorPreset('special-poster')" style="grid-column:1 / -1; border-color:rgba(245,158,11,0.55); color:#fde68a;">🔥 Special Food Poster</button>
-              <button class="tpl-btn" type="button" onclick="applyCreatorPreset('south-indian')">South Indian</button>
-              <button class="tpl-btn" type="button" onclick="applyCreatorPreset('biryani')">Royal Biryani</button>
-              <button class="tpl-btn" type="button" onclick="applyCreatorPreset('cafe')">Modern Cafe</button>
-              <button class="tpl-btn" type="button" onclick="applyCreatorPreset('street-food')">Street Food</button>
-              <button class="tpl-btn" type="button" onclick="applyCreatorPreset('desserts')" style="grid-column:1 / -1;">Desserts &amp; Cafe</button>
-            </div>
+      <!-- VIEW 1: TEMPLATE GALLERY HOME PAGE -->
+      <div class="creator-home" id="creator-home-view">
+        <div class="creator-home-inner">
+          <div class="creator-home-hero">
+            <h2>Choose a Menu Card Template</h2>
+            <p>Click any template below to open the live editor and customize text, colors, dishes &amp; photos.</p>
           </div>
+          <div class="creator-gallery-grid" id="creator-gallery-grid"></div>
+          <div id="creator-saved-gallery-wrap" style="display:none; flex-direction:column; gap:12px;">
+            <div class="section-title" style="font-size:12px;">My Saved Templates</div>
+            <div class="creator-gallery-grid" id="creator-saved-gallery-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 2: 3-Column Editor Workspace (opens after picking a template) -->
+      <div class="creator-grid" id="creator-editor-view" style="display:none;">
+        <!-- LEFT SIDEBAR: Theme, Colors & Options -->
+        <aside class="creator-side creator-side-left">
+          <button class="btn" type="button" style="width:100%; justify-content:center; border-color:rgba(245,158,11,0.45); color:var(--accent);" onclick="showCreatorHome()">← Choose Another Template</button>
 
           <!-- Poster Header & Logo Controls (Special Food Poster mode) -->
           <div id="creator-poster-fields" style="display:none; flex-direction:column; gap:10px;">
@@ -2945,9 +3003,112 @@
       updateCreatorPreview();
     }
 
-    function openTemplateCreator() {
+    const GALLERY_PRESET_META = [
+      { id: 'special-poster', name: 'Special Food Poster', sub: 'Portrait • Photo slots • Discount ribbon', badge: 'Popular' },
+      { id: 'south-indian', name: 'South Indian Menu', sub: 'Landscape • Cream & Gold • 3 dishes', badge: '' },
+      { id: 'biryani', name: 'Royal Biryani', sub: 'Landscape • Royal Indigo • 3 dishes', badge: '' },
+      { id: 'cafe', name: 'Modern Cafe', sub: 'Landscape • Modern Light • 3 dishes', badge: '' },
+      { id: 'street-food', name: 'Street Food Express', sub: 'Landscape • Spicy Crimson • 4 dishes', badge: '' },
+      { id: 'desserts', name: 'Desserts & Cafe', sub: 'Portrait • Emerald Leaf • 4 dishes', badge: '' }
+    ];
+
+    function setCreatorView(view) {
+      const isEditor = view === 'editor';
+      const homeEl = document.getElementById('creator-home-view');
+      const editorEl = document.getElementById('creator-editor-view');
+      const allBtn = document.getElementById('btn-creator-all-tpl');
+      if (homeEl) homeEl.style.display = isEditor ? 'none' : 'block';
+      if (editorEl) editorEl.style.display = isEditor ? 'grid' : 'none';
+      if (allBtn) allBtn.style.display = isEditor ? 'inline-flex' : 'none';
+      document.querySelectorAll('.creator-editor-only').forEach(el => {
+        el.style.display = isEditor ? 'inline-flex' : 'none';
+      });
+    }
+
+    function renderCreatorGallery() {
+      const grid = document.getElementById('creator-gallery-grid');
+      if (grid) {
+        grid.innerHTML = GALLERY_PRESET_META.map(meta => `
+          <button type="button" class="gallery-card" onclick="selectGalleryTemplate('${meta.id}')">
+            <div class="gallery-thumb-wrap">
+              ${meta.badge ? `<span class="gallery-badge">🔥 ${escapeHtml(meta.badge)}</span>` : ''}
+              <canvas id="gallery-thumb-${meta.id}" width="320" height="220"></canvas>
+            </div>
+            <div class="gallery-card-body">
+              <div>
+                <strong>${escapeHtml(meta.name)}</strong>
+                <small>${escapeHtml(meta.sub)}</small>
+              </div>
+              <span class="gallery-open-pill">Edit →</span>
+            </div>
+          </button>
+        `).join('');
+
+        GALLERY_PRESET_META.forEach(meta => {
+          const canvas = document.getElementById(`gallery-thumb-${meta.id}`);
+          const preset = TEMPLATE_PRESETS[meta.id];
+          if (canvas && preset) renderMenuCardToCanvas(canvas, preset);
+        });
+      }
+
+      const savedList = getSavedTemplates();
+      const savedWrap = document.getElementById('creator-saved-gallery-wrap');
+      const savedGrid = document.getElementById('creator-saved-gallery-grid');
+      if (savedWrap && savedGrid) {
+        if (!savedList.length) {
+          savedWrap.style.display = 'none';
+        } else {
+          savedWrap.style.display = 'flex';
+          savedGrid.innerHTML = savedList.map((tpl, idx) => `
+            <button type="button" class="gallery-card" onclick="selectSavedGalleryTemplate(${idx})">
+              <div class="gallery-thumb-wrap">
+                <span class="gallery-badge" style="background:var(--success);color:#052e22;">Saved</span>
+                <canvas id="gallery-saved-thumb-${idx}" width="320" height="220"></canvas>
+              </div>
+              <div class="gallery-card-body">
+                <div>
+                  <strong>${escapeHtml(tpl.title || 'Custom Menu')}</strong>
+                  <small>${tpl.orientation === 'portrait' ? 'Portrait' : 'Landscape'} • Saved template</small>
+                </div>
+                <span class="gallery-open-pill">Edit →</span>
+              </div>
+            </button>
+          `).join('');
+          savedList.forEach((tpl, idx) => {
+            const canvas = document.getElementById(`gallery-saved-thumb-${idx}`);
+            if (canvas) renderMenuCardToCanvas(canvas, tpl);
+          });
+        }
+      }
+    }
+
+    function showCreatorHome() {
+      renderCreatorGallery();
+      setCreatorView('home');
+    }
+
+    function selectGalleryTemplate(presetId) {
+      applyCreatorPreset(presetId);
+      setCreatorView('editor');
+    }
+
+    function selectSavedGalleryTemplate(idx) {
+      const list = getSavedTemplates();
+      const tpl = list[idx];
+      if (!tpl) return;
+      creatorState = JSON.parse(JSON.stringify(tpl));
       syncCreatorFormFromState();
+      setCreatorView('editor');
+    }
+
+    function openTemplateCreator(directPresetId) {
       document.getElementById('template-creator-modal').classList.add('open');
+      if (directPresetId && TEMPLATE_PRESETS[directPresetId]) {
+        applyCreatorPreset(directPresetId);
+        setCreatorView('editor');
+      } else {
+        showCreatorHome();
+      }
     }
 
     function closeTemplateCreator() {
